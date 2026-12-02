@@ -1,0 +1,55 @@
+:root {
+  color-scheme: dark;
+
+  /* Vibrant 90s Plum & Electric Violet Surfaces (never pure white) */
+  --bg-base: #1C082E;
+  --bg-mid: #2D0E4A;
+  --bg-band: #230B3B;
+  --bg-panel: #2B0E47;
+  --bg-panel-hi: #39145E;
+  --bg-deep: #0B0214;
+  --bg-cabinet: #150D20;
+  --bg-matrix: #07030D;
+
+  /* Protagonist Pink & Full 90s Arcade Spectrum */
+  --pink-main: #FF2E93;
+  --pink-soft: #FF85C2;
+  --violet-elec: #9B30FF;
+  --violet-bright: #A855F7;
+
+  --neon-cyan: #00F0FF;
+  --neon-green: #5CFF7A;
+  --neon-yellow: #FFD23F;
+  --neon-orange: #FF7A2F;
+
+  /* Typography Ink & LED Phosphor */
+  --ink-main: #FCEAF4;
+  --ink-muted: #D4B4E8;
+  --led-on: #FFF8D6;
+  --led-off: #1D1029;
+  --border-subtle: #5C2B82;
+
+  /* 90s Hardware Bevels */
+  --bevel-hi: rgba(252, 234, 244, 0.18);
+  --bevel-lo: rgba(11, 2, 20, 0.72);
+
+  /* Dynamic Stage Accent */
+  --stage-accent: var(--pink-main);
+
+  /* Typography Triad */
+  --font-display: "Bungee", Impact, sans-serif;
+  --font-pixel: "Silkscreen", sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, -apple-system, sans-serif;
+
+  /* Hard Offset Shadows */
+  --shadow-sm: 3px 3px 0 var(--bg-deep);
+  --shadow-hard: 4px 4px 0 var(--bg-deep);
+  --shadow-lg: 6px 6px 0 var(--bg-deep);
+  --shadow-cabinet: 8px 8px 0 var(--bg-deep);
+
+  /* Geometry & Rhythm */
+  --radius-sharp: 2px;
+  --radius-panel: 5px;
+  --space-section: clamp(4.25rem, 7.5vw, 6.5rem);
+  --shell-max: 1120px;
+}

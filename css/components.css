@@ -1,0 +1,619 @@
+/* =========================================================
+   Arcade Buttons (HUD, Stage 02 Tabs, Stage 04 Launch)
+   ========================================================= */
+.btn-arcade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.62rem 1.15rem;
+  border: 2px solid var(--btn-border, var(--pink-main));
+  border-radius: var(--radius-sharp);
+  background-color: var(--btn-bg, var(--bg-panel));
+  color: var(--btn-ink, var(--ink-main));
+  font-family: var(--font-pixel);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 var(--bevel-hi), var(--shadow-hard);
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease, color 140ms ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.btn-arcade:hover:not(:disabled) {
+  background-color: var(--btn-hover-bg, var(--bg-panel-hi));
+  color: var(--btn-hover-ink, var(--pink-soft));
+}
+
+.btn-arcade:active:not(:disabled),
+.btn-arcade.is-pressed:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--bg-deep);
+}
+
+.btn-arcade:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-arcade--cyan {
+  --btn-bg: var(--bg-panel);
+  --btn-ink: var(--neon-cyan);
+  --btn-border: var(--neon-cyan);
+  --btn-hover-bg: var(--neon-cyan);
+  --btn-hover-ink: var(--bg-deep);
+}
+
+.btn-arcade--cyan.is-active {
+  --btn-bg: var(--neon-cyan);
+  --btn-ink: var(--bg-deep);
+}
+
+.btn-arcade--green {
+  --btn-bg: var(--bg-panel);
+  --btn-ink: var(--neon-green);
+  --btn-border: var(--neon-green);
+  --btn-hover-bg: var(--neon-green);
+  --btn-hover-ink: var(--bg-deep);
+}
+
+.btn-arcade--green.is-active {
+  --btn-bg: var(--neon-green);
+  --btn-ink: var(--bg-deep);
+}
+
+.btn-arcade--ghost {
+  --btn-bg: var(--bg-panel);
+  --btn-ink: var(--ink-muted);
+  --btn-border: var(--border-subtle);
+  --btn-hover-bg: var(--bg-panel-hi);
+  --btn-hover-ink: var(--ink-main);
+}
+
+.btn-arcade--ghost.is-active {
+  --btn-border: var(--neon-yellow);
+  --btn-ink: var(--neon-yellow);
+}
+
+.btn-arcade--compact {
+  padding: 0.45rem 0.78rem;
+  font-size: 0.72rem;
+}
+
+/* =========================================================
+   Tactile Hardware Switches (Hero Game & SFX Selector)
+   ========================================================= */
+.hw-switch-panel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: var(--bg-cabinet);
+  border: 2px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: inset 0 2px 0 var(--bevel-hi), 5px 5px 0 var(--bg-deep);
+}
+
+.hw-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  min-width: 46px;
+  padding: 0.55rem 0.95rem;
+  background: linear-gradient(180deg, var(--bg-panel-hi) 0%, var(--bg-panel) 100%);
+  border: 2px solid var(--sw-color, var(--neon-cyan));
+  border-bottom-width: 5px;
+  border-radius: 3px;
+  color: var(--ink-muted);
+  font-family: var(--font-pixel);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--bg-deep);
+  transition: transform 80ms ease, border-bottom-width 80ms ease, color 140ms ease, box-shadow 140ms ease;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.hw-switch:hover {
+  color: var(--ink-main);
+}
+
+.hw-switch:active {
+  transform: translateY(3px);
+  border-bottom-width: 2px;
+  box-shadow: 1px 1px 0 var(--bg-deep);
+}
+
+.hw-switch--cyan { --sw-color: var(--neon-cyan); }
+.hw-switch--green { --sw-color: var(--neon-green); }
+.hw-switch--yellow { --sw-color: var(--neon-yellow); }
+
+.hw-switch__led {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--led-off);
+  border: 2px solid var(--bg-deep);
+  box-shadow: inset 0 1px 2px rgba(11, 2, 20, 0.8);
+  flex-shrink: 0;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.hw-switch[aria-pressed="true"] {
+  color: var(--sw-color);
+  background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-base) 100%);
+  box-shadow: 0 0 14px rgba(255, 46, 147, 0.18), 3px 3px 0 var(--bg-deep);
+}
+
+.hw-switch[aria-pressed="true"] .hw-switch__led {
+  background-color: var(--sw-color);
+  box-shadow: 0 0 10px var(--sw-color), inset 0 1px 2px var(--led-on);
+}
+
+/* =========================================================
+   Illuminated 90s Physical Arcade Cabinet
+   ========================================================= */
+.arcade-cabinet {
+  position: relative;
+  z-index: 1;
+  width: min(278px, 88vw);
+  background-color: var(--bg-cabinet);
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(252, 234, 244, 0.025) 0px,
+    rgba(252, 234, 244, 0.025) 2px,
+    transparent 2px,
+    transparent 7px
+  );
+  border: 4px solid var(--bg-deep);
+  border-radius: var(--radius-panel);
+  padding: 10px 13px 14px;
+  box-shadow:
+    inset 0 2px 0 var(--bevel-hi),
+    8px 8px 0 var(--bg-deep),
+    0 0 36px rgba(255, 46, 147, 0.24);
+}
+
+/* Painted cardboard side trims */
+.arcade-cabinet::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 72px;
+  width: 8px;
+  height: 118px;
+  background: linear-gradient(180deg, var(--pink-main) 0%, var(--violet-elec) 100%);
+  border: 2px solid var(--bg-deep);
+  border-right: 0;
+}
+
+.arcade-cabinet::after {
+  content: "";
+  position: absolute;
+  right: -8px;
+  bottom: 120px;
+  width: 8px;
+  height: 82px;
+  background: linear-gradient(180deg, var(--neon-yellow) 0%, var(--neon-orange) 100%);
+  border: 2px solid var(--bg-deep);
+  border-left: 0;
+}
+
+/* Illuminated Retro Top Marquee Hood */
+.cabinet-marquee-hood {
+  position: relative;
+  overflow: hidden;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  border: 3px solid var(--bg-deep);
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(255, 248, 214, 0.22) 0%, rgba(255, 248, 214, 0.04) 55%, rgba(11, 2, 20, 0.35) 100%),
+    repeating-linear-gradient(
+      -55deg,
+      var(--pink-main) 0px,
+      var(--pink-main) 14px,
+      var(--neon-yellow) 14px,
+      var(--neon-yellow) 24px,
+      var(--neon-cyan) 24px,
+      var(--neon-cyan) 34px,
+      var(--violet-elec) 34px,
+      var(--violet-elec) 48px
+    );
+  box-shadow:
+    0 0 18px rgba(255, 46, 147, 0.45),
+    inset 0 2px 0 rgba(255, 248, 214, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cabinet-marquee-hood__plate {
+  padding: 3px 10px;
+  background-color: rgba(11, 2, 20, 0.88);
+  border: 2px solid var(--led-on);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--led-on);
+  text-shadow: 2px 2px 0 var(--pink-main);
+}
+
+/* Integrated LED 7-Segment Scoreboard Strip */
+.cabinet-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 9px;
+  background-color: var(--bg-matrix);
+  border: 2px solid var(--border-subtle);
+  box-shadow: inset 0 2px 0 var(--bg-deep);
+  font-family: var(--font-pixel);
+  font-size: 0.64rem;
+  line-height: 1.15;
+}
+
+.cabinet-hud__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cabinet-hud__cell--center {
+  text-align: center;
+}
+
+.cabinet-hud__cell--right {
+  text-align: right;
+}
+
+.cabinet-hud__label {
+  color: var(--ink-muted);
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+}
+
+.cabinet-hud__val {
+  color: var(--led-on);
+  letter-spacing: 0.06em;
+}
+
+.cabinet-hud__status {
+  color: var(--neon-yellow);
+  letter-spacing: 0.06em;
+}
+
+.cabinet-hud[data-game="tetris"] .cabinet-hud__game {
+  color: var(--neon-cyan);
+}
+
+.cabinet-hud[data-game="invaders"] .cabinet-hud__game {
+  color: var(--neon-green);
+}
+
+/* Recessed LED Screen Bezel with Subtle Acrylic Glass Sheen */
+.cabinet-screen-bezel {
+  position: relative;
+  padding: 8px;
+  background-color: var(--bg-matrix);
+  border: 3px solid var(--border-subtle);
+  box-shadow: inset 0 0 0 2px var(--bg-deep), 0 0 18px rgba(0, 240, 255, 0.14);
+  overflow: hidden;
+}
+
+.cabinet-screen-bezel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(122deg, rgba(252, 234, 244, 0.07) 0%, rgba(252, 234, 244, 0.02) 32%, transparent 33%);
+}
+
+#arcade-canvas {
+  display: block;
+  width: 100%;
+  max-width: 122px;
+  height: auto;
+  margin: 0 auto;
+  aspect-ratio: 176 / 704;
+  background-color: var(--bg-matrix);
+}
+
+/* =========================================================
+   Integrated Playable Control Deck (Joystick + Illuminated Buttons)
+   ========================================================= */
+.cabinet-deck {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 12px 14px 10px;
+  background: linear-gradient(180deg, var(--bg-panel-hi) 0%, var(--bg-panel) 100%);
+  border: 2px solid var(--border-subtle);
+  border-top: 3px solid var(--pink-main);
+  box-shadow: inset 0 3px 0 var(--bevel-hi), inset 0 -3px 0 var(--bg-deep);
+}
+
+.joystick-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.joystick-mount {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background-color: var(--bg-deep);
+  border: 3px solid var(--border-subtle);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  --jx: 0;
+  --jy: 0;
+  box-shadow: inset 0 3px 8px rgba(11, 2, 20, 0.9), 0 0 10px rgba(255, 46, 147, 0.16);
+}
+
+.joystick-mount:active {
+  cursor: grabbing;
+}
+
+.joystick-pip {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--led-off);
+  transition: background-color 80ms ease, box-shadow 80ms ease;
+}
+
+.joystick-pip--left { left: 5px; top: 50%; transform: translateY(-50%); }
+.joystick-pip--right { right: 5px; top: 50%; transform: translateY(-50%); }
+.joystick-pip--up { top: 5px; left: 50%; transform: translateX(-50%); }
+.joystick-pip--down { bottom: 5px; left: 50%; transform: translateX(-50%); }
+
+.joystick-mount[data-dir="left"] .joystick-pip--left,
+.joystick-mount[data-dir="right"] .joystick-pip--right,
+.joystick-mount[data-dir="up"] .joystick-pip--up,
+.joystick-mount[data-dir="down"] .joystick-pip--down {
+  background-color: var(--neon-cyan);
+  box-shadow: 0 0 6px var(--neon-cyan);
+}
+
+.joystick-dust-washer {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: var(--bg-cabinet);
+  border: 2px solid var(--border-subtle);
+}
+
+.joystick-shaft {
+  position: absolute;
+  width: 10px;
+  height: 22px;
+  background-color: var(--ink-muted);
+  border: 2px solid var(--bg-deep);
+  pointer-events: none;
+  transform-origin: center bottom;
+  transform: translate(calc(var(--jx) * 10px), calc(var(--jy) * 8px - 4px))
+    rotate(calc(var(--jx) * 20deg));
+  transition: transform 80ms ease-out;
+}
+
+.joystick-ball {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  pointer-events: none;
+  background-color: var(--pink-main);
+  border: 3px solid var(--bg-deep);
+  box-shadow:
+    inset -4px -4px 0 rgba(11, 2, 20, 0.35),
+    inset 4px 4px 0 var(--pink-soft),
+    0 0 10px rgba(255, 46, 147, 0.45);
+  transform: translate(calc(var(--jx) * 15px), calc(var(--jy) * 13px - 6px));
+  transition: transform 80ms ease-out;
+}
+
+.deck-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.deck-btn-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.deck-btn {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid var(--bg-deep);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  box-shadow:
+    inset 0 4px 0 rgba(255, 248, 214, 0.45),
+    inset 0 -4px 0 rgba(11, 2, 20, 0.35),
+    0 4px 0 var(--bg-deep),
+    0 0 12px var(--deck-glow, rgba(0, 240, 255, 0.4));
+  transition: transform 70ms ease, box-shadow 70ms ease;
+}
+
+.deck-btn--action {
+  background-color: var(--neon-cyan);
+  --deck-glow: rgba(0, 240, 255, 0.45);
+}
+
+.deck-btn--secondary {
+  background-color: var(--neon-yellow);
+  --deck-glow: rgba(255, 210, 63, 0.45);
+}
+
+.cabinet-deck[data-game="invaders"] .deck-btn--action {
+  background-color: var(--neon-green);
+  --deck-glow: rgba(92, 255, 122, 0.45);
+}
+
+.deck-btn:active,
+.deck-btn.is-active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 248, 214, 0.35),
+    0 1px 0 var(--bg-deep),
+    0 0 16px var(--deck-glow, rgba(0, 240, 255, 0.6));
+}
+
+.deck-btn-label {
+  font-family: var(--font-pixel);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-main);
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   Interactive Pulsing 25¢ Coin Slot
+   ========================================================= */
+.coin-slot-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 10px;
+  padding: 6px 12px;
+  background: linear-gradient(180deg, #3A0A2A 0%, #1B0416 100%);
+  border: 2px solid var(--pink-main);
+  border-radius: 3px;
+  color: var(--neon-yellow);
+  font-family: var(--font-pixel);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 0 14px rgba(255, 46, 147, 0.45),
+    0 3px 0 var(--bg-deep);
+  animation: coin-bezel-pulse 2.2s ease-in-out infinite;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.coin-slot-btn:hover {
+  border-color: var(--neon-yellow);
+}
+
+.coin-slot-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 18px rgba(255, 210, 63, 0.5), 0 1px 0 var(--bg-deep);
+}
+
+@keyframes coin-bezel-pulse {
+  0%, 100% {
+    box-shadow: inset 0 0 12px rgba(255, 46, 147, 0.35), 0 0 8px rgba(255, 46, 147, 0.22), 0 3px 0 var(--bg-deep);
+  }
+  50% {
+    box-shadow: inset 0 0 20px rgba(255, 46, 147, 0.7), 0 0 16px rgba(255, 210, 63, 0.35), 0 3px 0 var(--bg-deep);
+  }
+}
+
+.coin-slot-btn__slit {
+  width: 12px;
+  height: 24px;
+  background-color: var(--bg-deep);
+  border: 2px solid var(--pink-soft);
+  box-shadow: inset 0 0 4px rgba(255, 46, 147, 0.6);
+}
+
+.coin-token {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--led-on), var(--neon-yellow) 65%, var(--neon-orange) 100%);
+  border: 2px solid var(--bg-deep);
+  color: var(--bg-deep);
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  font-weight: 700;
+  animation: coin-hover 1.4s ease-in-out infinite;
+}
+
+@keyframes coin-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+.coin-slot-btn.is-inserting .coin-token {
+  animation: coin-drop 380ms cubic-bezier(0.22, 0.9, 0.36, 1) forwards;
+}
+
+@keyframes coin-drop {
+  0% { transform: translateY(-6px) scale(1.1); opacity: 1; }
+  60% { transform: translateX(-18px) translateY(0) scale(0.95) rotateY(70deg); opacity: 1; }
+  100% { transform: translateX(-22px) translateY(8px) scale(0.5); opacity: 0; }
+}
+
+/* =========================================================
+   Hardware Schematic SVG (STAGE 02)
+   ========================================================= */
+.schematic-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background-color: var(--bg-matrix);
+  border: 2px solid var(--border-subtle);
+}
+
+.schematic-module {
+  opacity: 0.48;
+  transition: opacity 200ms ease;
+  cursor: pointer;
+}
+
+.schematic-svg[data-active-module="esp32"] .schematic-module--esp32,
+.schematic-svg[data-active-module="joystick"] .schematic-module--joystick,
+.schematic-svg[data-active-module="led"] .schematic-module--led {
+  opacity: 1;
+}
+
+.schematic-svg[data-active-module="esp32"] .schematic-wire--esp32,
+.schematic-svg[data-active-module="joystick"] .schematic-wire--joystick,
+.schematic-svg[data-active-module="led"] .schematic-wire--led {
+  stroke-width: 3.5;
+  opacity: 1;
+}
+
+.schematic-wire {
+  opacity: 0.32;
+  transition: opacity 200ms ease, stroke-width 200ms ease;
+}
