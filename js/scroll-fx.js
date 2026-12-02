@@ -67,11 +67,24 @@ export function initScrollFx({ onHeroVisibilityChange = () => {} } = {}) {
 
   function updateStageOnScroll() {
     const marker = window.innerHeight * 0.36;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const lastStage = stages[stages.length - 1];
+    const lastRect = lastStage ? lastStage.getBoundingClientRect() : null;
+    const atBottom = maxScroll > 0 && (
+      window.scrollY >= maxScroll - 80 ||
+      (lastRect && lastRect.bottom <= window.innerHeight + 16 && lastRect.top <= window.innerHeight * 0.6)
+    );
+
     let bestIdx = 0;
-    stages.forEach((stage, i) => {
-      const rect = stage.getBoundingClientRect();
-      if (rect.top <= marker) bestIdx = i;
-    });
+    if (atBottom) {
+      bestIdx = stages.length - 1;
+    } else {
+      stages.forEach((stage, i) => {
+        const rect = stage.getBoundingClientRect();
+        if (rect.top <= marker) bestIdx = i;
+      });
+    }
+
     if (bestIdx !== activeStageIdx) {
       const isInitial = activeStageIdx === -1;
       applyActiveStage(bestIdx, isInitial);
