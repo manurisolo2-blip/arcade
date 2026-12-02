@@ -97,6 +97,7 @@ function normalizeShape(coords) {
 export function createArcadeSimulator({
   canvas,
   audio,
+  deferBoot = false,
   onHudUpdate = () => {},
   onJoystickMove = () => {},
   onActionPress = () => {}
@@ -121,7 +122,8 @@ export function createArcadeSimulator({
   let rgbPhase = 0;
 
   let bootProgress = reducedMotion ? 1 : 0;
-  let booting = !reducedMotion;
+  let bootPending = !reducedMotion && Boolean(deferBoot);
+  let booting = !reducedMotion && !bootPending;
   let banner = null;
   let countdownValue = 9;
   let countdownAccum = 0;
@@ -880,12 +882,18 @@ export function createArcadeSimulator({
   let rgbAccum = 0;
   let rafId = null;
   let heroVisible = true;
-  const bootStart = performance.now();
+  let bootStart = performance.now();
 
   function tickLoop(now) {
     if (destroyed) return;
     const dt = Math.min(80, now - lastTime);
     lastTime = now;
+
+    if (bootPending) {
+      drawMatrix();
+      rafId = window.requestAnimationFrame(tickLoop);
+      return;
+    }
 
     if (p1FlashMs > 0) p1FlashMs = Math.max(0, p1FlashMs - dt);
     if (newRecordMs > 0) {
@@ -1006,6 +1014,14 @@ export function createArcadeSimulator({
     returnToAttract,
     toggleTurboRgb,
     triggerControl,
+    triggerBootSweep: () => {
+      if (destroyed || reducedMotion) return;
+      bootPending = false;
+      booting = true;
+      bootProgress = 0;
+      bootStart = performance.now();
+      drawMatrix();
+    },
     setHeroVisible: (visible) => {
       heroVisible = Boolean(visible);
       if (!heroVisible && simState !== 'attract') {

@@ -32,6 +32,72 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Fixed dynamic 6-stage arcade atmosphere (cross-fades 600ms on scroll) */
+.stage-atmosphere {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.atmo-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 600ms ease;
+  will-change: opacity;
+}
+
+.atmo-layer--hero {
+  background:
+    radial-gradient(ellipse 58% 44% at 74% 38%, rgba(255, 46, 147, 0.3), transparent 72%),
+    radial-gradient(ellipse 46% 38% at 24% 30%, rgba(155, 48, 255, 0.26), transparent 72%);
+}
+
+.atmo-layer--01 {
+  background:
+    radial-gradient(ellipse 62% 48% at 50% 42%, rgba(155, 48, 255, 0.34), transparent 70%),
+    radial-gradient(ellipse 42% 34% at 50% 62%, rgba(255, 46, 147, 0.22), transparent 72%);
+}
+
+.atmo-layer--02 {
+  background-image:
+    linear-gradient(to right, rgba(0, 240, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.055) 1px, transparent 1px),
+    radial-gradient(ellipse 58% 46% at 72% 45%, rgba(0, 240, 255, 0.22), transparent 72%),
+    radial-gradient(ellipse 48% 40% at 24% 60%, rgba(155, 48, 255, 0.24), transparent 72%);
+  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+}
+
+.atmo-layer--03 {
+  background:
+    radial-gradient(ellipse 58% 44% at 32% 40%, rgba(255, 122, 47, 0.24), transparent 72%),
+    radial-gradient(ellipse 54% 42% at 74% 65%, rgba(255, 46, 147, 0.24), transparent 72%);
+}
+
+.atmo-layer--04 {
+  background:
+    radial-gradient(ellipse 48% 52% at 22% 46%, rgba(0, 240, 255, 0.25), transparent 70%),
+    radial-gradient(ellipse 48% 52% at 78% 54%, rgba(92, 255, 122, 0.24), transparent 70%);
+}
+
+.atmo-layer--05 {
+  background:
+    radial-gradient(ellipse 54% 46% at 50% 44%, rgba(255, 210, 63, 0.22), transparent 70%),
+    radial-gradient(ellipse 62% 42% at 50% 68%, rgba(255, 46, 147, 0.22), transparent 74%);
+}
+
+body:not([data-active-stage]) .atmo-layer--hero,
+body[data-active-stage="hero"] .atmo-layer--hero,
+body[data-active-stage="01"] .atmo-layer--01,
+body[data-active-stage="02"] .atmo-layer--02,
+body[data-active-stage="03"] .atmo-layer--03,
+body[data-active-stage="04"] .atmo-layer--04,
+body[data-active-stage="05"] .atmo-layer--05 {
+  opacity: 1;
+}
+
 /* Fixed subtle CRT scanlines + SVG turbulence grain overlay */
 .crt-overlay {
   position: fixed;

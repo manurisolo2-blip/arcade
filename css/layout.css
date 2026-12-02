@@ -1,9 +1,3 @@
-#main-content,
-.site-footer {
-  position: relative;
-  z-index: 2;
-}
-
 .page-shell {
   position: relative;
   z-index: 2;
@@ -24,10 +18,65 @@
 }
 
 .stage-band--hero {
-  position: relative;
+  position: sticky;
+  top: var(--hero-sticky-top, 0px);
+  z-index: 2;
+  min-height: min(100svh, 860px);
+  display: flex;
+  align-items: center;
   overflow: hidden;
-  padding-top: clamp(1rem, 2.4vw, 1.9rem);
-  padding-bottom: clamp(2.5rem, 5.5vw, 4rem);
+  padding-top: clamp(0.75rem, 1.8vw, 1.2rem);
+  padding-bottom: clamp(1rem, 2vw, 1.45rem);
+}
+
+.stage-band--hero .page-shell {
+  opacity: calc(1 - var(--hero-cover, 0) * 0.55);
+  transform: scale(calc(1 - var(--hero-cover, 0) * 0.035));
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.stage-band--hero.is-covered {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-band--hero .page-shell {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* =========================================================
+   Opaque Content Curtain that slides over the pinned Hero
+   ========================================================= */
+.content-curtain {
+  position: relative;
+  z-index: 4;
+  box-shadow: 0 -28px 56px rgba(11, 2, 20, 0.85);
+}
+
+.curtain-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(ellipse 52% 34% at 82% 14%, rgba(255, 46, 147, 0.22), transparent 72%),
+    radial-gradient(ellipse 46% 36% at 14% 26%, rgba(155, 48, 255, 0.2), transparent 74%),
+    radial-gradient(ellipse 40% 30% at 86% 62%, rgba(0, 240, 255, 0.11), transparent 72%),
+    radial-gradient(ellipse 44% 32% at 18% 88%, rgba(255, 210, 63, 0.1), transparent 74%),
+    linear-gradient(172deg, var(--bg-base) 0%, var(--bg-mid) 48%, var(--bg-base) 100%);
+  background-attachment: fixed;
+  opacity: 1;
+  transition: none;
+}
+
+.content-curtain.is-settled .curtain-backdrop {
+  opacity: 0;
+  transition: opacity 140ms ease;
 }
 
 /* =========================================================
@@ -68,8 +117,37 @@
 }
 
 /* =========================================================
-   Section Headers with Chromatic Identity
+   Stage Wipes, Arcade Title Reveals & Staggered Entrance
    ========================================================= */
+.stage-wipe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.stage-wipe::after {
+  content: "";
+  display: block;
+  width: 44%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, var(--stage-accent) 45%, var(--led-on) 85%, transparent 100%);
+  transform: translateX(-110%);
+}
+
+.stage-band.is-entered .stage-wipe::after {
+  animation: stage-scan-sweep 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes stage-scan-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(260%); }
+}
+
 .stage-header {
   display: flex;
   flex-direction: column;
@@ -103,6 +181,70 @@
   font-size: clamp(1.02rem, 1rem + 0.3vw, 1.18rem);
   max-width: 54ch;
   margin-top: 0.2rem;
+}
+
+html.js-motion .stage-band:not(.is-entered) .stage-tag {
+  opacity: 0;
+}
+
+html.js-motion .stage-band:not(.is-entered) .stage-title {
+  clip-path: inset(0 100% 0 0);
+}
+
+html.js-motion .stage-band:not(.is-entered) .reveal-item {
+  opacity: 0;
+  transform: translateY(24px);
+}
+
+html.js-motion .stage-band.is-entered .stage-tag {
+  animation: stage-tag-flash 360ms steps(4, end) both;
+}
+
+html.js-motion .stage-band.is-entered .stage-title {
+  animation: stage-title-wipe 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+html.js-motion .stage-band.is-entered .reveal-item {
+  animation: stage-block-enter 440ms cubic-bezier(0.22, 1, 0.36, 1) calc(180ms + var(--stagger-i, 0) * 80ms) both;
+}
+
+@keyframes stage-tag-flash {
+  0% { opacity: 0; filter: brightness(1.8); }
+  50% { opacity: 1; filter: brightness(1.6); }
+  75% { opacity: 0.65; }
+  100% { opacity: 1; filter: brightness(1); }
+}
+
+@keyframes stage-title-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stage-block-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-wipe::after,
+  html.js-motion .stage-band .stage-tag,
+  html.js-motion .stage-band .stage-title,
+  html.js-motion .stage-band .reveal-item {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
 }
 
 /* =========================================================
@@ -151,6 +293,11 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#hud-mobile-action {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .stage-hud__rail {
@@ -231,6 +378,36 @@
     background-color: var(--stage-accent);
     border-color: var(--stage-accent);
     transform: scale(1.22);
+  }
+
+  .stage-hud__flash {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 10px);
+    transform: translateY(6px);
+    padding: 0.45rem 0.85rem;
+    background-color: var(--bg-deep);
+    border: 2px solid var(--stage-accent);
+    box-shadow: 4px 4px 0 var(--stage-accent);
+    font-family: var(--font-pixel);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--stage-accent);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease, transform 200ms ease;
+  }
+
+  .stage-hud__flash.is-flashing {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1119px) {
+  .stage-hud__flash {
+    display: none;
   }
 }
 
@@ -322,6 +499,11 @@
   text-shadow: 5px 5px 0 var(--bg-deep), 8px 8px 0 var(--violet-elec);
   letter-spacing: 0.02em;
   animation: crt-step-reveal 550ms steps(6, end) both;
+}
+
+html.is-booting .hero-title-main {
+  animation: none;
+  clip-path: inset(0 100% 0 0);
 }
 
 @keyframes crt-step-reveal {
@@ -702,26 +884,29 @@
 }
 
 /* =========================================================
-   STAGE 03: Cómo funciona (PCB Flow + Live Telemetry Bar)
+   STAGE 03: Cómo funciona (Clean HTML/CSS Rail + 3-Step Signal Demo)
    ========================================================= */
-.pcb-flow {
+.pcb-timeline {
   position: relative;
-  display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: clamp(1rem, 3vw, 2.25rem);
-  align-items: stretch;
+  padding-left: 48px;
+  --pcb-progress: 0.1;
 }
 
-.pcb-spine {
-  position: relative;
-  width: 72px;
-  min-height: 100%;
+.pcb-rail {
+  position: absolute;
+  left: 14px;
+  top: 28px;
+  bottom: 28px;
+  width: 3px;
+  background-color: var(--border-subtle);
 }
 
-.pcb-svg {
+.pcb-rail__fill {
   width: 100%;
-  height: 100%;
-  display: block;
+  height: calc(var(--pcb-progress, 0.1) * 100%);
+  background: linear-gradient(180deg, var(--pink-main) 0%, var(--neon-cyan) 100%);
+  box-shadow: 0 0 10px rgba(255, 46, 147, 0.55);
+  transition: height 110ms linear;
 }
 
 .pcb-steps {
@@ -730,16 +915,29 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(2rem, 4.5vw, 3.25rem);
+  gap: clamp(1.75rem, 4vw, 2.75rem);
   min-width: 0;
 }
 
 .pcb-step {
+  position: relative;
   padding: 1.45rem 1.6rem;
   background-color: var(--bg-panel);
   border: 2px solid var(--border-subtle);
   box-shadow: inset 0 2px 0 var(--bevel-hi), var(--shadow-hard);
   transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;
+}
+
+.pcb-node {
+  position: absolute;
+  left: -44px;
+  top: 24px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--bg-base);
+  border: 3px solid var(--border-subtle);
+  transition: border-color 220ms ease, background-color 220ms ease, transform 220ms ease, box-shadow 220ms ease;
 }
 
 .pcb-step.is-energized {
@@ -748,17 +946,25 @@
   box-shadow: inset 0 2px 0 var(--bevel-hi), 5px 5px 0 var(--pink-main);
 }
 
+.pcb-step.is-energized .pcb-node {
+  background-color: var(--neon-yellow);
+  border-color: var(--pink-main);
+  transform: scale(1.15);
+  box-shadow: 0 0 12px rgba(255, 46, 147, 0.75);
+}
+
 .pcb-step__num {
   display: inline-block;
   font-family: var(--font-pixel);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   letter-spacing: 0.1em;
   color: var(--neon-orange);
   margin-bottom: 0.45rem;
+  transition: color 220ms ease;
 }
 
 .pcb-step.is-energized .pcb-step__num {
-  color: var(--neon-yellow);
+  color: var(--neon-cyan);
 }
 
 .pcb-step h3 {
@@ -773,117 +979,188 @@
 }
 
 @media (max-width: 600px) {
-  .pcb-flow {
-    grid-template-columns: 44px minmax(0, 1fr);
+  .pcb-timeline {
+    padding-left: 38px;
   }
 
-  .pcb-spine {
-    width: 44px;
+  .pcb-rail {
+    left: 10px;
+  }
+
+  .pcb-node {
+    left: -38px;
+    width: 18px;
+    height: 18px;
   }
 }
 
-/* Live Hardware Telemetry Analyzer Bar */
-.telemetry-deck {
+/* Intuitive 3-Step Visual Signal Simulator */
+.signal-demo {
   margin-top: clamp(2.5rem, 5vw, 3.75rem);
-  padding: 1.25rem;
+  padding: clamp(1.25rem, 3vw, 1.65rem);
   background-color: var(--bg-cabinet);
-  border: 2px solid var(--neon-orange);
+  border: 2px solid var(--pink-main);
   box-shadow: inset 0 2px 0 var(--bevel-hi), 6px 6px 0 var(--bg-deep);
 }
 
-.telemetry-deck__head {
+.signal-demo__head {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1.35rem;
+}
+
+.signal-demo__title {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.78rem, 1.5vw, 0.9rem);
+  letter-spacing: 0.08em;
+  color: var(--neon-yellow);
+}
+
+.signal-demo__sub {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 0.96rem;
+}
+
+.signal-pipeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1.05fr) 44px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.signal-card {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 14px;
-  margin-bottom: 1rem;
+  gap: 0.85rem;
+  min-height: 224px;
+  padding: 1.1rem 0.95rem;
+  background-color: var(--bg-panel);
+  border: 2px solid var(--sig-color, var(--neon-green));
+  box-shadow: inset 0 2px 0 var(--bevel-hi), 4px 4px 0 var(--bg-deep);
+  text-align: center;
+  transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-.telemetry-deck__title {
+.signal-card--joy { --sig-color: var(--neon-green); }
+.signal-card--py { --sig-color: var(--neon-cyan); }
+.signal-card--led { --sig-color: var(--pink-main); }
+
+.signal-card.is-lit {
+  background-color: var(--bg-panel-hi);
+  box-shadow: inset 0 2px 0 var(--bevel-hi), 4px 4px 0 var(--sig-color), 0 0 18px rgba(255, 46, 147, 0.2);
+}
+
+.signal-card__label {
+  font-family: var(--font-pixel);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: var(--sig-color);
+}
+
+.signal-card__readout {
+  margin: 0;
   font-family: var(--font-pixel);
   font-size: 0.76rem;
-  letter-spacing: 0.1em;
-  color: var(--neon-orange);
-}
-
-.telemetry-deck__hint {
-  font-size: 0.9rem;
-  color: var(--ink-muted);
-}
-
-.telemetry-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.25rem;
-  align-items: center;
-}
-
-.telemetry-bus {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.telemetry-node {
-  padding: 0.8rem 0.85rem;
-  background-color: var(--bg-matrix);
-  border: 2px solid var(--node-color, var(--neon-green));
-  box-shadow: 3px 3px 0 var(--bg-deep);
-  min-width: 0;
-}
-
-.telemetry-node--adc { --node-color: var(--neon-green); }
-.telemetry-node--py { --node-color: var(--neon-cyan); }
-.telemetry-node--spi { --node-color: var(--pink-main); }
-
-.telemetry-node__label {
-  display: block;
-  font-family: var(--font-pixel);
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
-  color: var(--node-color);
-  margin-bottom: 0.35rem;
-}
-
-.telemetry-node__val {
-  display: block;
-  font-family: var(--font-pixel);
-  font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--led-on);
-  overflow-wrap: anywhere;
-}
-
-.telemetry-preview {
+  min-height: 2.2em;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
 }
 
-#telemetry-matrix {
+.signal-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 4px;
+}
+
+.signal-dpad__up { grid-column: 2; grid-row: 1; }
+.signal-dpad__left { grid-column: 1; grid-row: 2; }
+.signal-dpad__center {
+  grid-column: 2;
+  grid-row: 2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.signal-dpad__center-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--neon-green);
+  border: 2px solid var(--bg-deep);
+}
+.signal-dpad__right { grid-column: 3; grid-row: 2; }
+.signal-dpad__down { grid-column: 2; grid-row: 3; }
+
+.signal-py-box {
+  width: 100%;
+  padding: 0.9rem 0.75rem;
+  background-color: var(--bg-matrix);
+  border: 2px solid var(--border-subtle);
+  box-shadow: inset 0 2px 0 var(--bg-deep);
+}
+
+.signal-py-code {
   display: block;
-  width: 88px;
-  height: 88px;
+  font-family: var(--font-pixel);
+  font-size: 0.66rem;
+  color: var(--neon-cyan);
+  margin-bottom: 0.4rem;
+}
+
+#signal-matrix {
+  display: block;
+  width: 128px;
+  height: 128px;
   background-color: var(--bg-matrix);
   border: 2px solid var(--pink-main);
   box-shadow: 3px 3px 0 var(--bg-deep);
-  flex-shrink: 0;
 }
 
-.telemetry-pad {
-  display: grid;
-  grid-template-columns: repeat(2, 44px);
-  gap: 6px;
+.signal-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+  font-family: var(--font-pixel);
+  font-size: 1.2rem;
+  color: var(--border-subtle);
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.signal-arrow.is-pulsing {
+  color: var(--neon-yellow);
+  transform: scale(1.25);
 }
 
 @media (max-width: 880px) {
-  .telemetry-grid {
+  .signal-pipeline {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
   }
 
-  .telemetry-bus {
-    grid-template-columns: minmax(0, 1fr);
+  .signal-card {
+    min-height: auto;
+  }
+
+  .signal-arrow {
+    transform: rotate(90deg);
+    padding: 4px 0;
+  }
+
+  .signal-arrow.is-pulsing {
+    transform: rotate(90deg) scale(1.25);
   }
 }
 
@@ -1013,6 +1290,10 @@
 
 .crew-slot {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   padding: 1.35rem 1.15rem;
   background-color: var(--bg-panel);
   border: 2px solid var(--slot-color, var(--neon-cyan));
@@ -1021,25 +1302,20 @@
   min-width: 0;
 }
 
-.crew-slot--p1 { --slot-color: var(--neon-cyan); }
-.crew-slot--p2 { --slot-color: var(--pink-main); }
-.crew-slot--p3 { --slot-color: var(--neon-green); }
-.crew-slot--p4 { --slot-color: var(--neon-yellow); }
-
-.crew-slot__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 0.75rem;
+.crew-slot--pink {
+  --slot-color: #FF66B5;
+  background-color: #3A124A;
+  background-image: linear-gradient(145deg, rgba(255, 102, 181, 0.24), rgba(255, 142, 199, 0.08));
+  box-shadow: inset 0 2px 0 rgba(255, 179, 222, 0.38), 5px 5px 0 #FF66B5, 0 0 24px rgba(255, 102, 181, 0.28);
 }
 
-.crew-slot__player {
-  font-family: var(--font-pixel);
-  font-size: 0.8rem;
-  letter-spacing: 0.12em;
-  color: var(--slot-color);
+.crew-slot--pink .crew-slot__name {
+  color: #FFD9EE;
 }
+
+.crew-slot--cyan { --slot-color: var(--neon-cyan); }
+.crew-slot--green { --slot-color: var(--neon-green); }
+.crew-slot--yellow { --slot-color: var(--neon-yellow); }
 
 .crew-slot__badge {
   width: 24px;
@@ -1049,6 +1325,7 @@
 
 .crew-slot__name {
   display: block;
+  min-width: 0;
   font-family: var(--font-display);
   font-size: clamp(1rem, 1.35vw, 1.15rem);
   color: var(--ink-main);
@@ -1100,6 +1377,8 @@
    Compact Arcade Colophon Footer
    ========================================================= */
 .site-footer {
+  position: relative;
+  z-index: 4;
   padding: 2.5rem 0 3.5rem;
   background-color: var(--bg-deep);
 }

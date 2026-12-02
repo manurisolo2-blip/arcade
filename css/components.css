@@ -601,19 +601,24 @@
 }
 
 /* =========================================================
-   Hardware Schematic SVG (STAGE 02)
+   Redesigned Blueprint Hardware Schematic SVG (STAGE 02)
    ========================================================= */
 .schematic-svg {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 420 / 400;
   background-color: var(--bg-matrix);
+  background-image:
+    linear-gradient(to right, rgba(255, 46, 147, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 46, 147, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
   border: 2px solid var(--border-subtle);
 }
 
 .schematic-module {
-  opacity: 0.48;
-  transition: opacity 200ms ease;
+  opacity: 0.42;
+  transition: opacity 240ms ease;
   cursor: pointer;
 }
 
@@ -623,14 +628,315 @@
   opacity: 1;
 }
 
-.schematic-svg[data-active-module="esp32"] .schematic-wire--esp32,
-.schematic-svg[data-active-module="joystick"] .schematic-wire--joystick,
-.schematic-svg[data-active-module="led"] .schematic-wire--led {
-  stroke-width: 3.5;
-  opacity: 1;
+.schematic-wire-base {
+  opacity: 0.26;
+  transition: opacity 220ms ease;
 }
 
-.schematic-wire {
-  opacity: 0.32;
-  transition: opacity 200ms ease, stroke-width 200ms ease;
+.schematic-wire-pulse {
+  opacity: 0;
+  stroke-dasharray: 10 14;
+  transition: opacity 200ms ease;
+}
+
+.schematic-svg[data-active-module="esp32"] .schematic-wire-base--joy,
+.schematic-svg[data-active-module="esp32"] .schematic-wire-base--led,
+.schematic-svg[data-active-module="joystick"] .schematic-wire-base--joy,
+.schematic-svg[data-active-module="led"] .schematic-wire-base--led {
+  opacity: 0.55;
+}
+
+.schematic-svg[data-active-module="esp32"] .schematic-wire-pulse--joy,
+.schematic-svg[data-active-module="esp32"] .schematic-wire-pulse--led {
+  opacity: 1;
+  stroke: #2CE6FF;
+  animation: pcb-signal-dash 1.1s linear infinite;
+}
+
+.schematic-svg[data-active-module="joystick"] .schematic-wire-pulse--joy {
+  opacity: 1;
+  stroke: #5CFF7A;
+  animation: pcb-signal-dash 0.9s linear infinite;
+}
+
+.schematic-svg[data-active-module="led"] .schematic-wire-pulse--led {
+  opacity: 1;
+  stroke: #FFD23F;
+  animation: pcb-signal-dash 0.9s linear infinite;
+}
+
+@keyframes pcb-signal-dash {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+
+.schematic-joy-cap {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.schematic-svg[data-active-module="joystick"] .schematic-joy-cap {
+  animation: joy-cross-motion 2.2s ease-in-out infinite;
+}
+
+@keyframes joy-cross-motion {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(6px, 0); }
+  40% { transform: translate(-6px, 0); }
+  60% { transform: translate(0, -6px); }
+  80% { transform: translate(0, 6px); }
+}
+
+/* ===========================
+   BOOT SCREEN · PIXEL HOURGLASS
+   =========================== */
+
+html.is-booting,
+html.is-booting body {
+  overflow: hidden;
+}
+
+html.boot-skip .boot-screen {
+  display: none !important;
+}
+
+.boot-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: #12051F;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(255, 46, 147, 0.24) 0%, rgba(155, 48, 255, 0.14) 32%, rgba(18, 5, 31, 0.96) 72%);
+  overflow: hidden;
+}
+
+.boot-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(252, 234, 244, 0.04) 0px,
+    rgba(252, 234, 244, 0.04) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 1;
+}
+
+.boot-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+  z-index: 1;
+}
+
+.boot-stage {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 340px);
+  text-align: center;
+}
+
+.boot-hourglass-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 104px;
+  background: radial-gradient(circle, rgba(255, 46, 147, 0.28) 0%, rgba(155, 48, 255, 0.12) 48%, transparent 74%);
+}
+
+.boot-hourglass {
+  width: 64px;
+  height: 80px;
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(3px 3px 0 #FF2E93);
+  transform-origin: 50% 50%;
+  animation: hg-flip 1.2s steps(1, end) infinite;
+}
+
+@keyframes hg-flip {
+  0%, 64.9% { transform: rotate(0deg); }
+  65% { transform: rotate(30deg); }
+  71% { transform: rotate(60deg); }
+  77% { transform: rotate(90deg); }
+  83% { transform: rotate(120deg); }
+  89% { transform: rotate(150deg); }
+  95%, 100% { transform: rotate(180deg); }
+}
+
+.hg-top-1 { animation: hg-top-1-drain 1.2s steps(1, end) infinite; }
+.hg-top-2 { animation: hg-top-2-drain 1.2s steps(1, end) infinite; }
+.hg-top-3 { animation: hg-top-3-drain 1.2s steps(1, end) infinite; }
+.hg-drop-a { animation: hg-drop-a-fall 1.2s steps(1, end) infinite; }
+.hg-drop-b { animation: hg-drop-b-fall 1.2s steps(1, end) infinite; }
+.hg-bot-1 { animation: hg-bot-1-fill 1.2s steps(1, end) infinite; }
+.hg-bot-2 { animation: hg-bot-2-fill 1.2s steps(1, end) infinite; }
+.hg-bot-3 { animation: hg-bot-3-fill 1.2s steps(1, end) infinite; }
+
+@keyframes hg-top-1-drain {
+  0%, 16% { opacity: 1; }
+  17%, 99.9% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes hg-top-2-drain {
+  0%, 34% { opacity: 1; }
+  35%, 99.9% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes hg-top-3-drain {
+  0%, 54% { opacity: 1; }
+  55%, 99.9% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes hg-drop-a-fall {
+  0%, 7% { opacity: 0; }
+  8%, 16% { opacity: 1; }
+  17%, 25% { opacity: 0; }
+  26%, 34% { opacity: 1; }
+  35%, 43% { opacity: 0; }
+  44%, 52% { opacity: 1; }
+  53%, 100% { opacity: 0; }
+}
+
+@keyframes hg-drop-b-fall {
+  0%, 15% { opacity: 0; }
+  16%, 24% { opacity: 1; }
+  25%, 33% { opacity: 0; }
+  34%, 42% { opacity: 1; }
+  43%, 51% { opacity: 0; }
+  52%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0; }
+}
+
+@keyframes hg-bot-1-fill {
+  0%, 16% { opacity: 0; }
+  17%, 99.9% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes hg-bot-2-fill {
+  0%, 34% { opacity: 0; }
+  35%, 99.9% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes hg-bot-3-fill {
+  0%, 54% { opacity: 0; }
+  55%, 99.9% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.boot-status {
+  margin: 0;
+  min-height: 1.4em;
+  font-family: var(--font-pixel);
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  color: #FCEAF4;
+  text-shadow: 2px 2px 0 #12051F, 0 0 12px rgba(255, 46, 147, 0.55);
+}
+
+.boot-bar {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  width: 228px;
+  padding: 5px;
+  border: 2px solid #FCEAF4;
+  background: #1A072B;
+  box-shadow: 3px 3px 0 #FF2E93;
+}
+
+.boot-bar__seg {
+  height: 10px;
+  background: rgba(252, 234, 244, 0.14);
+}
+
+.boot-bar__seg.is-on {
+  background: #FF2E93;
+}
+
+.boot-bar__seg:nth-child(n+5).is-on {
+  background: #FF8EC7;
+}
+
+.boot-bar__seg:nth-child(n+9).is-on {
+  background: #2CE6FF;
+}
+
+.boot-crt-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 46, 147, 0.25) 0%,
+    rgba(255, 248, 214, 0.92) 48%,
+    rgba(44, 230, 255, 0.85) 50%,
+    rgba(255, 248, 214, 0.92) 52%,
+    rgba(255, 46, 147, 0.25) 100%
+  );
+}
+
+.boot-screen.is-exiting {
+  pointer-events: none;
+  animation: boot-crt-exit 350ms steps(5, end) forwards;
+}
+
+.boot-screen.is-exiting .boot-stage {
+  opacity: 0;
+}
+
+.boot-screen.is-exiting .boot-crt-flash {
+  animation: boot-flash-beam 350ms steps(4, end) forwards;
+}
+
+@keyframes boot-crt-exit {
+  0% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  45% {
+    clip-path: inset(46% 0 46% 0);
+    opacity: 1;
+  }
+  80% {
+    clip-path: inset(49% 12% 49% 12%);
+    opacity: 0.9;
+  }
+  100% {
+    clip-path: inset(50% 50% 50% 50%);
+    opacity: 0;
+  }
+}
+
+@keyframes boot-flash-beam {
+  0% { opacity: 0.95; }
+  65% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-screen {
+    display: none !important;
+  }
 }

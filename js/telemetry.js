@@ -1,78 +1,82 @@
 /**
- * Live Hardware Signal Telemetry Bar (STAGE 03 · Cómo funciona).
- * Mirrors joystick ADC reads -> MicroPython dx/dy -> MAX7219 SPI hex bytes
- * and renders a live 8x8 test LED matrix.
+ * Intuitive 3-Step Visual Signal Simulator (STAGE 03 · Cómo funciona).
+ * Shows in plain Spanish how Joystick -> MicroPython -> LED Matrix react
+ * with a ~250ms traveling signal cascade and 1-step ghost trail.
  */
-export function initTelemetryDeck() {
-  const deck = document.getElementById('telemetry-deck');
-  const adcEl = document.getElementById('tel-adc');
-  const pyEl = document.getElementById('tel-py');
-  const spiEl = document.getElementById('tel-spi');
-  const canvas = document.getElementById('telemetry-matrix');
-  const buttons = [...document.querySelectorAll('[data-tel-dir]')];
+export function initSignalDemo() {
+  const container = document.getElementById('signal-demo');
+  const card1 = document.getElementById('sig-card-1');
+  const card2 = document.getElementById('sig-card-2');
+  const card3 = document.getElementById('sig-card-3');
+  const arrow1 = document.getElementById('sig-arrow-1');
+  const arrow2 = document.getElementById('sig-arrow-2');
+  const joyStatusEl = document.getElementById('sig-joy-status');
+  const pyOrderEl = document.getElementById('sig-py-order');
+  const canvas = document.getElementById('signal-matrix');
+  const buttons = [...document.querySelectorAll('[data-sig-dir]')];
 
-  if (!deck || !canvas || !adcEl || !pyEl || !spiEl) {
-    return { setSignal: () => {} };
+  if (!container || !canvas || !joyStatusEl || !pyOrderEl) {
+    return { trigger: () => {} };
   }
 
   const ctx = canvas.getContext('2d');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let cursorX = 3;
-  let cursorY = 3;
+  let blockX = 3;
+  let blockY = 3;
+  let ghostPos = null;
   let lastManualAt = 0;
   let isVisible = false;
+  let timers = [];
 
-  const formatSigned = (n) => (n > 0 ? `+${n}` : String(n));
-  const toHexByte = (bits) => `0x${bits.toString(16).toUpperCase().padStart(2, '0')}`;
+  const DIR_COPY = {
+    right: { joy: 'Derecha →', py: 'Mover bloque a la derecha', dx: 1, dy: 0 },
+    left: { joy: 'Izquierda ←', py: 'Mover bloque a la izquierda', dx: -1, dy: 0 },
+    up: { joy: 'Arriba ↑', py: 'Subir bloque', dx: 0, dy: -1 },
+    down: { joy: 'Abajo ↓', py: 'Bajar bloque', dx: 0, dy: 1 }
+  };
 
-  function renderMatrixAndSpi() {
-    const rows = Array(8).fill(0);
-    // 2x2 luminous pixel probe inside the 8x8 test matrix
-    for (let dy = 0; dy <= 1; dy++) {
-      for (let dx = 0; dx <= 1; dx++) {
-        const px = Math.max(0, Math.min(7, cursorX + dx));
-        const py = Math.max(0, Math.min(7, cursorY + dy));
-        rows[py] |= 1 << (7 - px);
-      }
-    }
+  function clearTimers() {
+    timers.forEach((id) => window.clearTimeout(id));
+    timers = [];
+  }
 
-    const rTop = Math.max(0, cursorY - 1);
-    const activeBytes = [
-      toHexByte(rows[rTop]),
-      toHexByte(rows[cursorY]),
-      toHexByte(rows[Math.min(7, cursorY + 1)])
-    ];
-    spiEl.textContent = activeBytes.join(' ');
-
-    const cell = 11; // 8 * 11 = 88px
+  function drawMatrix() {
+    const size = 128;
+    const cell = 16; // 8 * 16 = 128px
     ctx.fillStyle = '#07030D';
-    ctx.fillRect(0, 0, 88, 88);
+    ctx.fillRect(0, 0, size, size);
 
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
-        const on = (rows[r] & (1 << (7 - c))) !== 0;
+        const isCurrent = c >= blockX && c <= blockX + 1 && r >= blockY && r <= blockY + 1;
+        const isGhost = ghostPos && c >= ghostPos.x && c <= ghostPos.x + 1 && r >= ghostPos.y && r <= ghostPos.y + 1;
         const cx = c * cell + cell / 2;
         const cy = r * cell + cell / 2;
 
-        if (on) {
+        if (isCurrent) {
           ctx.beginPath();
-          ctx.arc(cx, cy, 4.6, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255, 46, 147, 0.35)';
+          ctx.arc(cx, cy, 6.8, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 46, 147, 0.36)';
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 4.8, 0, Math.PI * 2);
           ctx.fillStyle = '#FF2E93';
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(cx, cy, 1.4, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 2, 0, Math.PI * 2);
           ctx.fillStyle = '#FFF8D6';
+          ctx.fill();
+        } else if (isGhost) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(155, 48, 255, 0.42)';
           ctx.fill();
         } else {
           ctx.beginPath();
-          ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
+          ctx.arc(cx, cy, 3.1, 0, Math.PI * 2);
           ctx.fillStyle = '#1D1029';
           ctx.fill();
         }
@@ -80,29 +84,59 @@ export function initTelemetryDeck() {
     }
   }
 
-  function setSignal(dx = 0, dy = 0, manual = false) {
-    if (manual) lastManualAt = Date.now();
-    const clampedX = Math.max(-1, Math.min(1, Math.round(dx)));
-    const clampedY = Math.max(-1, Math.min(1, Math.round(dy)));
+  function applyDirection(dirKey, isManual = false) {
+    const meta = DIR_COPY[dirKey];
+    if (!meta) return;
+    if (isManual) lastManualAt = Date.now();
 
-    if (clampedX !== 0) cursorX = Math.max(0, Math.min(6, cursorX + clampedX));
-    if (clampedY !== 0) cursorY = Math.max(0, Math.min(6, cursorY + clampedY));
+    clearTimers();
+    [card1, card2, card3].forEach((el) => el?.classList.remove('is-lit'));
+    [arrow1, arrow2].forEach((el) => el?.classList.remove('is-pulsing'));
 
-    const adcX = clampedX === 0 ? 2048 : clampedX > 0 ? 3820 : 280;
-    const adcY = clampedY === 0 ? 2048 : clampedY > 0 ? 3820 : 280;
+    const prevX = blockX;
+    const prevY = blockY;
+    const nextX = Math.max(0, Math.min(6, blockX + meta.dx));
+    const nextY = Math.max(0, Math.min(6, blockY + meta.dy));
 
-    adcEl.textContent = `X: ${adcX} · Y: ${adcY}`;
-    pyEl.textContent = `dx = ${formatSigned(clampedX)} · dy = ${formatSigned(clampedY)}`;
-    renderMatrixAndSpi();
+    // Step 1: Joystick lights immediately
+    joyStatusEl.textContent = meta.joy;
+    card1?.classList.add('is-lit');
+
+    if (reducedMotion) {
+      pyOrderEl.textContent = meta.py;
+      ghostPos = prevX !== nextX || prevY !== nextY ? { x: prevX, y: prevY } : null;
+      blockX = nextX;
+      blockY = nextY;
+      drawMatrix();
+      return;
+    }
+
+    // ~250ms traveling signal cascade: Step 1 -> Arrow 1 -> Step 2 -> Arrow 2 -> Step 3
+    timers.push(window.setTimeout(() => arrow1?.classList.add('is-pulsing'), 55));
+    timers.push(window.setTimeout(() => {
+      pyOrderEl.textContent = meta.py;
+      card2?.classList.add('is-lit');
+    }, 110));
+    timers.push(window.setTimeout(() => arrow2?.classList.add('is-pulsing'), 170));
+    timers.push(window.setTimeout(() => {
+      ghostPos = prevX !== nextX || prevY !== nextY ? { x: prevX, y: prevY } : null;
+      blockX = nextX;
+      blockY = nextY;
+      card3?.classList.add('is-lit');
+      drawMatrix();
+    }, 225));
+
+    timers.push(window.setTimeout(() => {
+      [card1, card2, card3].forEach((el) => el?.classList.remove('is-lit'));
+      [arrow1, arrow2].forEach((el) => el?.classList.remove('is-pulsing'));
+      ghostPos = null;
+      drawMatrix();
+    }, 640));
   }
 
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const dir = btn.dataset.telDir;
-      if (dir === 'left') setSignal(-1, 0, true);
-      else if (dir === 'right') setSignal(1, 0, true);
-      else if (dir === 'up') setSignal(0, -1, true);
-      else if (dir === 'down') setSignal(0, 1, true);
+      applyDirection(btn.dataset.sigDir, true);
     });
   });
 
@@ -110,24 +144,30 @@ export function initTelemetryDeck() {
     const obs = new IntersectionObserver((entries) => {
       entries.forEach((e) => { isVisible = e.isIntersecting; });
     }, { threshold: 0.1 });
-    obs.observe(deck);
+    obs.observe(container);
   }
 
-  const demoMoves = [
-    [1, 0], [1, 0], [0, 1], [-1, 0], [-1, 0], [0, -1], [0, 0]
-  ];
-  let demoStep = 0;
+  const demoSeq = ['right', 'down', 'left', 'up'];
+  let demoIdx = 0;
 
   if (!reducedMotion) {
     window.setInterval(() => {
       if (!isVisible) return;
-      if (Date.now() - lastManualAt < 2500) return;
-      const [dx, dy] = demoMoves[demoStep % demoMoves.length];
-      demoStep++;
-      setSignal(dx, dy, false);
-    }, 900);
+      if (Date.now() - lastManualAt < 3000) return;
+      const dir = demoSeq[demoIdx % demoSeq.length];
+      demoIdx++;
+      applyDirection(dir, false);
+    }, 1450);
   }
 
-  setSignal(0, 0, false);
-  return { setSignal };
+  drawMatrix();
+
+  return {
+    trigger: (dx = 0, dy = 0, manual = false) => {
+      if (dx > 0) applyDirection('right', manual);
+      else if (dx < 0) applyDirection('left', manual);
+      else if (dy > 0) applyDirection('down', manual);
+      else if (dy < 0) applyDirection('up', manual);
+    }
+  };
 }

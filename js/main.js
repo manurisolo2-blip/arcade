@@ -2,7 +2,7 @@ import { ArcadeAudio } from './audio.js';
 import { createArcadeSimulator } from './arcade-sim.js';
 import { renderGameArt } from './game-art.js';
 import { renderRealPhotos } from './real-photos.js';
-import { initTelemetryDeck } from './telemetry.js';
+import { initSignalDemo } from './telemetry.js';
 import { initScrollFx } from './scroll-fx.js';
 import { initArcadeCursor } from './arcade-cursor.js';
 
@@ -18,7 +18,7 @@ const KONAMI_SEQ = [
 
 document.addEventListener('DOMContentLoaded', () => {
   const audio = new ArcadeAudio();
-  const telemetry = initTelemetryDeck();
+  const signalDemo = initSignalDemo();
 
   const canvas = document.getElementById('arcade-canvas');
   const cabinetHud = document.getElementById('cabinet-hud');
@@ -50,6 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const simulator = createArcadeSimulator({
     canvas,
     audio,
+    deferBoot: document.documentElement.classList.contains('is-booting'),
     onHudUpdate: ({ game, state, score, hiScore, hiScores, countdown, isNewRecord, turboRgb }) => {
       const isTetris = game === 'tetris';
 
@@ -101,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else delete joystickMount.dataset.dir;
       }
       if (dx !== 0 || dy !== 0) {
-        telemetry.setSignal(dx, dy, false);
+        signalDemo.trigger(dx, dy, false);
       }
     },
     onActionPress: () => {
@@ -266,8 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-launch-game]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.launchGame;
-      const hero = document.getElementById('hero');
-      if (hero) hero.scrollIntoView({ behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       simulator.insertCoin(target);
     });
   });
@@ -308,4 +308,45 @@ document.addEventListener('DOMContentLoaded', () => {
   initArcadeCursor({
     getContext: () => simulator.getState()
   });
+  initBootPreloader(simulator);
 });
+
+function initBootPreloader(simulator) {
+  const root = document.documentElement;
+  const bootScreen = document.getElementById('boot-screen');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (reducedMotion || root.classList.contains('boot-skip') || !bootScreen) {
+    root.classList.remove('is-booting');
+    if (bootScreen) bootScreen.remove();
+    return;
+  }
+
+  const statusEl = document.getElementById('boot-status');
+  const segments = Array.from(bootScreen.querySelectorAll('.boot-bar__seg'));
+  const totalSegs = segments.length;
+
+  segments.forEach((seg, idx) => {
+    window.setTimeout(() => {
+      if (idx < totalSegs) seg.classList.add('is-on');
+    }, Math.round((idx + 1) * (1500 / totalSegs)));
+  });
+
+  window.setTimeout(() => {
+    if (statusEl) statusEl.textContent = 'LOADING 8\u00D732 LED...';
+  }, 620);
+
+  window.setTimeout(() => {
+    if (statusEl) statusEl.textContent = 'READY!';
+  }, 1300);
+
+  window.setTimeout(() => {
+    bootScreen.classList.add('is-exiting');
+    root.classList.remove('is-booting');
+    simulator.triggerBootSweep();
+  }, 1750);
+
+  window.setTimeout(() => {
+    if (bootScreen.parentNode) bootScreen.remove();
+  }, 2120);
+}
