@@ -465,50 +465,6 @@
             </li>
           </ol>
         </div>
-
-        <!-- Intuitive 3-Step Signal Travel Simulator -->
-        <div id="signal-demo" class="signal-demo reveal-item" style="--stagger-i: 3;" role="region" aria-label="Simulador visual del recorrido de la señal">
-          <div class="signal-demo__head">
-            <span class="signal-demo__title">PROBALO EN VIVO · ASÍ VIAJA TU MOVIMIENTO</span>
-            <p class="signal-demo__sub">Tocá una dirección y mirá qué pasa adentro de la máquina</p>
-          </div>
-
-          <div class="signal-pipeline">
-            <!-- Step 1: Joystick -->
-            <div id="sig-card-1" class="signal-card signal-card--joy">
-              <span class="signal-card__label">1. JOYSTICK</span>
-              <div class="signal-dpad" role="group" aria-label="Elegir dirección del joystick">
-                <button class="btn-arcade btn-arcade--green btn-arcade--compact signal-dpad__up" type="button" data-sig-dir="up" aria-label="Mover arriba">▲</button>
-                <button class="btn-arcade btn-arcade--green btn-arcade--compact signal-dpad__left" type="button" data-sig-dir="left" aria-label="Mover a la izquierda">◄</button>
-                <div class="signal-dpad__center" aria-hidden="true"><span class="signal-dpad__center-dot"></span></div>
-                <button class="btn-arcade btn-arcade--green btn-arcade--compact signal-dpad__right" type="button" data-sig-dir="right" aria-label="Mover a la derecha">►</button>
-                <button class="btn-arcade btn-arcade--green btn-arcade--compact signal-dpad__down" type="button" data-sig-dir="down" aria-label="Mover abajo">▼</button>
-              </div>
-              <p id="sig-joy-status" class="signal-card__readout">En reposo</p>
-            </div>
-
-            <div id="sig-arrow-1" class="signal-arrow" aria-hidden="true">→</div>
-
-            <!-- Step 2: ESP32 MicroPython -->
-            <div id="sig-card-2" class="signal-card signal-card--py">
-              <span class="signal-card__label">2. ESP32 · MICROPYTHON</span>
-              <div class="signal-py-box">
-                <span class="signal-py-code">PROGRAMA DECIDE:</span>
-                <p id="sig-py-order" class="signal-card__readout">Esperando movimiento</p>
-              </div>
-              <span class="signal-card__label" style="color: var(--ink-muted); font-size: 0.64rem;">CALCULA NUEVA POSICIÓN</span>
-            </div>
-
-            <div id="sig-arrow-2" class="signal-arrow" aria-hidden="true">→</div>
-
-            <!-- Step 3: Pantalla LED -->
-            <div id="sig-card-3" class="signal-card signal-card--led">
-              <span class="signal-card__label">3. PANTALLA LED</span>
-              <canvas id="signal-matrix" width="128" height="128" role="img" aria-label="Matriz de LEDs de 8 por 8 mostrando el movimiento del bloque"></canvas>
-              <p class="signal-card__readout" style="min-height: auto; font-size: 0.66rem; color: var(--ink-muted);">ENCIENDE NUEVOS LEDS</p>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -572,8 +528,8 @@
           <li class="crew-slot crew-slot--pink reveal-item" style="--stagger-i: 0;">
             <span class="crew-slot__name">Juliana Cloquell</span>
             <svg class="crew-slot__badge" viewBox="0 0 8 8" aria-hidden="true">
-              <rect x="1" y="1" width="6" height="2" fill="#FF77BE"/>
-              <rect x="3" y="3" width="2" height="4" fill="#FF77BE"/>
+              <rect x="1" y="1" width="6" height="2" fill="#FF66B5"/>
+              <rect x="3" y="3" width="2" height="4" fill="#FF66B5"/>
             </svg>
           </li>
 

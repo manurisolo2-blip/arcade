@@ -2,7 +2,6 @@ import { ArcadeAudio } from './audio.js';
 import { createArcadeSimulator } from './arcade-sim.js';
 import { renderGameArt } from './game-art.js';
 import { renderRealPhotos } from './real-photos.js';
-import { initSignalDemo } from './telemetry.js';
 import { initScrollFx } from './scroll-fx.js';
 import { initArcadeCursor } from './arcade-cursor.js';
 
@@ -18,7 +17,6 @@ const KONAMI_SEQ = [
 
 document.addEventListener('DOMContentLoaded', () => {
   const audio = new ArcadeAudio();
-  const signalDemo = initSignalDemo();
 
   const canvas = document.getElementById('arcade-canvas');
   const cabinetHud = document.getElementById('cabinet-hud');
@@ -100,9 +98,6 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (dy > 0) joystickMount.dataset.dir = 'down';
         else if (dy < 0) joystickMount.dataset.dir = 'up';
         else delete joystickMount.dataset.dir;
-      }
-      if (dx !== 0 || dy !== 0) {
-        signalDemo.trigger(dx, dy, false);
       }
     },
     onActionPress: () => {
