@@ -1,6 +1,7 @@
 /**
- * Scroll-driven HUD (ARCADE + STAGE 01..05), Sticky Hardware Schematic sync,
- * PCB Signal Pulse, Hero visibility callback, and desktop margin micro-parallax.
+ * Scroll-driven mutually exclusive Stage HUD (ARCADE + STAGE 01..05),
+ * Sticky Hardware Schematic sync, PCB Signal Pulse, Hero visibility observer,
+ * and subtle desktop margin micro-parallax.
  */
 export function initScrollFx({ onHeroVisibilityChange = () => {} } = {}) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,8 +9,7 @@ export function initScrollFx({ onHeroVisibilityChange = () => {} } = {}) {
   const hudLinks = [...document.querySelectorAll('[data-stage-link]')];
   const hudMobileLabel = document.getElementById('hud-mobile-label');
   const hudRailLabel = document.getElementById('hud-rail-label');
-  const hudPrevBtn = document.getElementById('hud-prev');
-  const hudNextBtn = document.getElementById('hud-next');
+  const hudMobileAction = document.getElementById('hud-mobile-action');
   const heroEl = document.getElementById('hero');
 
   let activeStageIdx = 0;
@@ -26,15 +26,21 @@ export function initScrollFx({ onHeroVisibilityChange = () => {} } = {}) {
     if (hudMobileLabel) hudMobileLabel.textContent = mobileLabel;
     if (hudRailLabel) hudRailLabel.textContent = railLabel;
 
+    if (hudMobileAction) {
+      const isLast = idx >= stages.length - 1;
+      hudMobileAction.textContent = isLast ? 'SUBIR ↑' : 'SIGUIENTE ↓';
+      hudMobileAction.setAttribute(
+        'aria-label',
+        isLast ? 'Volver al inicio de la página' : 'Ir a la siguiente etapa'
+      );
+    }
+
     hudLinks.forEach((link) => {
       const match = link.dataset.stageLink === el.id;
       link.classList.toggle('is-active', match);
       if (match) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     });
-
-    if (hudPrevBtn) hudPrevBtn.disabled = idx === 0;
-    if (hudNextBtn) hudNextBtn.disabled = idx === stages.length - 1;
   }
 
   function updateStageOnScroll() {
@@ -50,21 +56,14 @@ export function initScrollFx({ onHeroVisibilityChange = () => {} } = {}) {
     }
   }
 
-  if (hudPrevBtn) {
-    hudPrevBtn.addEventListener('click', () => {
-      const target = stages[Math.max(0, activeStageIdx - 1)];
+  if (hudMobileAction) {
+    hudMobileAction.addEventListener('click', () => {
+      const nextIdx = activeStageIdx >= stages.length - 1 ? 0 : activeStageIdx + 1;
+      const target = stages[nextIdx];
       if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
     });
   }
 
-  if (hudNextBtn) {
-    hudNextBtn.addEventListener('click', () => {
-      const target = stages[Math.min(stages.length - 1, activeStageIdx + 1)];
-      if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-    });
-  }
-
-  // Hero visibility observer: scrolling past Hero automatically restores Attract Mode
   if (heroEl && 'IntersectionObserver' in window) {
     const heroObs = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -78,27 +77,15 @@ export function initScrollFx({ onHeroVisibilityChange = () => {} } = {}) {
   // STAGE 02: Sticky Hardware Schematic Sync
   // =========================================================
   const schematicSvg = document.getElementById('hardware-schematic');
-  const schematicActiveName = document.getElementById('schematic-active-name');
   const componentItems = [...document.querySelectorAll('.component-item[data-module]')];
   const schematicTabs = [...document.querySelectorAll('[data-select-module]')];
   const schematicGroups = [...document.querySelectorAll('.schematic-module[data-target-module]')];
 
-  const MODULE_META = {
-    esp32: { label: 'ESP32', color: '#00F0FF' },
-    joystick: { label: 'JOYSTICK', color: '#5CFF7A' },
-    led: { label: 'LED 8×32', color: '#FFD23F' }
-  };
-
   let manualModuleLockUntil = 0;
 
   function setActiveModule(modKey) {
-    if (!MODULE_META[modKey] || !schematicSvg) return;
+    if (!schematicSvg) return;
     schematicSvg.setAttribute('data-active-module', modKey);
-
-    if (schematicActiveName) {
-      schematicActiveName.textContent = MODULE_META[modKey].label;
-      schematicActiveName.style.setProperty('--stage-tag-color', MODULE_META[modKey].color);
-    }
 
     componentItems.forEach((item) => {
       item.classList.toggle('is-active', item.dataset.module === modKey);

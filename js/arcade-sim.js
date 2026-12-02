@@ -1,7 +1,7 @@
 /**
  * RGB 8x32 LED Matrix Arcade Simulator (4 stacked 8x8 MAX7219 modules).
- * Supports seamless Attract Mode -> Instant Takeover / Coin Insert -> Play Mode
- * and automatic Continue Countdown -> Attract Mode recovery.
+ * Features persistent per-game HI-SCORE in localStorage, NEW RECORD! celebration,
+ * and secret TURBO RGB mode.
  */
 const COLS = 8;
 const ROWS = 32;
@@ -11,18 +11,20 @@ const PAD_X = 4;
 const PAD_Y = 1;
 const LOGICAL_W = 176;
 const LOGICAL_H = 704;
+const HISCORE_STORAGE_KEY = 'itrt_arcade_hiscores_v1';
+
+const RGB_CYCLE = ['#FF2E93', '#FFD23F', '#5CFF7A', '#00F0FF', '#9B30FF'];
 
 const TETROMINO_DEFS = [
-  { coords: [[0, 0], [1, 0], [2, 0], [3, 0]], color: '#00F0FF' }, // I - cyan
-  { coords: [[0, 0], [1, 0], [0, 1], [1, 1]], color: '#FFD23F' }, // O - yellow
-  { coords: [[0, 0], [1, 0], [2, 0], [1, 1]], color: '#FF2E93' }, // T - pink
-  { coords: [[1, 0], [2, 0], [0, 1], [1, 1]], color: '#5CFF7A' }, // S - green
-  { coords: [[0, 0], [1, 0], [1, 1], [2, 1]], color: '#FF7A2F' }, // Z - orange
-  { coords: [[0, 0], [0, 1], [1, 1], [2, 1]], color: '#9B30FF' }, // J - violet
-  { coords: [[2, 0], [0, 1], [1, 1], [2, 1]], color: '#FF85C2' }  // L - soft pink
+  { coords: [[0, 0], [1, 0], [2, 0], [3, 0]], color: '#00F0FF' },
+  { coords: [[0, 0], [1, 0], [0, 1], [1, 1]], color: '#FFD23F' },
+  { coords: [[0, 0], [1, 0], [2, 0], [1, 1]], color: '#FF2E93' },
+  { coords: [[1, 0], [2, 0], [0, 1], [1, 1]], color: '#5CFF7A' },
+  { coords: [[0, 0], [1, 0], [1, 1], [2, 1]], color: '#FF7A2F' },
+  { coords: [[0, 0], [0, 1], [1, 1], [2, 1]], color: '#9B30FF' },
+  { coords: [[2, 0], [0, 1], [1, 1], [2, 1]], color: '#FF85C2' }
 ];
 
-// Compact 3x5 LED dot-matrix glyphs for crisp 8x32 hardware flashes
 const GLYPHS_3X5 = {
   '0': ['111', '101', '101', '101', '111'],
   '1': ['010', '110', '010', '010', '111'],
@@ -39,9 +41,32 @@ const GLYPHS_3X5 = {
   'O': ['111', '101', '101', '101', '111'],
   'C': ['111', '100', '100', '100', '111'],
   'R': ['110', '101', '110', '101', '101'],
+  'B': ['110', '101', '110', '101', '110'],
   'W': ['101', '101', '111', '111', '101'],
   '!': ['010', '010', '010', '000', '010']
 };
+
+function loadHiScores() {
+  try {
+    const raw = window.localStorage.getItem(HISCORE_STORAGE_KEY);
+    if (!raw) return { tetris: 0, invaders: 0 };
+    const parsed = JSON.parse(raw);
+    return {
+      tetris: Math.max(0, Number(parsed?.tetris) || 0),
+      invaders: Math.max(0, Number(parsed?.invaders) || 0)
+    };
+  } catch {
+    return { tetris: 0, invaders: 0 };
+  }
+}
+
+function saveHiScores(scores) {
+  try {
+    window.localStorage.setItem(HISCORE_STORAGE_KEY, JSON.stringify(scores));
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
 
 function hexToRgb(hex) {
   const clean = hex.replace('#', '');
@@ -84,20 +109,25 @@ export function createArcadeSimulator({
   canvas.height = LOGICAL_H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  let currentGame = 'tetris'; // 'tetris' | 'invaders'
-  let simState = 'attract';   // 'attract' | 'banner' | 'playing' | 'countdown'
+  let currentGame = 'tetris';
+  let simState = 'attract';
   let score = 0;
-  const hiScores = { tetris: 0, invaders: 0 };
+  const hiScores = loadHiScores();
+
+  let runBaselineHi = hiScores.tetris;
+  let newRecordCelebrated = false;
+  let newRecordMs = 0;
+  let turboRgb = false;
+  let rgbPhase = 0;
 
   let bootProgress = reducedMotion ? 1 : 0;
   let booting = !reducedMotion;
-  let banner = null; // { lines: [[ch1, ch2], ...], color, ttlMs, nextState }
+  let banner = null;
   let countdownValue = 9;
   let countdownAccum = 0;
   let p1FlashMs = 0;
   let destroyed = false;
 
-  // Phosphor trail buffer
   const trailGrid = Array.from({ length: ROWS }, () =>
     Array.from({ length: COLS }, () => ({ color: '#FFF8D6', alpha: 0 }))
   );
@@ -115,9 +145,10 @@ export function createArcadeSimulator({
       state: simState,
       score,
       hiScore: hiScores[currentGame],
+      hiScores: { ...hiScores },
       countdown: countdownValue,
-      level: tLevel,
-      wave: invWave
+      isNewRecord: newRecordMs > 0,
+      turboRgb
     });
   }
 
@@ -125,6 +156,12 @@ export function createArcadeSimulator({
     score = next;
     if (simState === 'playing' && score > hiScores[currentGame]) {
       hiScores[currentGame] = score;
+      saveHiScores(hiScores);
+      if (!newRecordCelebrated && score > runBaselineHi && score > 0) {
+        newRecordCelebrated = true;
+        newRecordMs = 2200;
+        if (audio) audio.playNewRecord();
+      }
     }
     notifyHud();
   }
@@ -132,11 +169,11 @@ export function createArcadeSimulator({
   // =========================================================
   // TETRIS STATE & ENGINE
   // =========================================================
-  let tGrid = createEmptyGrid(null); // stores hex color string or null
+  let tGrid = createEmptyGrid(null);
   let tPiece = null;
   let tLinesCleared = 0;
   let tLevel = 1;
-  let tClearing = null; // { rows: number[], step: number, accum: number }
+  let tClearing = null;
 
   function fitsTetris(shape, px, py, grid = tGrid) {
     return shape.every(([sx, sy]) => {
@@ -346,7 +383,6 @@ export function createArcadeSimulator({
     explosions.forEach((ex) => { ex.ttl--; });
     explosions = explosions.filter((ex) => ex.ttl > 0);
 
-    // Player laser upward
     if (playerShot) {
       playerShot.y--;
       const shieldHit = shields.find((s) => s.hp > 0 && s.x === playerShot.x && s.y === playerShot.y);
@@ -371,7 +407,6 @@ export function createArcadeSimulator({
       }
     }
 
-    // Enemy bolt downward (active in Play Mode)
     if (simState === 'playing') {
       if (enemyShot) {
         if (invTick % 2 === 0) {
@@ -399,7 +434,6 @@ export function createArcadeSimulator({
       }
     }
 
-    // Invader formation march with 2-frame toggle
     const marchCadence = Math.max(2, Math.floor((6 - Math.min(3, invWave - 1)) * (invList.length / 9 + 0.45)));
     if (invList.length && invTick % marchCadence === 0) {
       invAnimFrame = invAnimFrame ^ 1;
@@ -415,7 +449,6 @@ export function createArcadeSimulator({
       }
     }
 
-    // Check breach
     if (invList.some((i) => i.y >= ROWS - 3)) {
       if (simState === 'playing') {
         enterCountdown();
@@ -425,7 +458,6 @@ export function createArcadeSimulator({
       return;
     }
 
-    // Wave cleared
     if (!invList.length) {
       invWave++;
       setScore(score + 250);
@@ -444,7 +476,6 @@ export function createArcadeSimulator({
       return;
     }
 
-    // Attract AI steering & shooting
     if (simState === 'attract') {
       const target = invList.reduce((lowest, inv) => (inv.y > lowest.y ? inv : lowest), invList[0]);
       const dir = Math.sign(target.x - shipX);
@@ -460,10 +491,13 @@ export function createArcadeSimulator({
   }
 
   // =========================================================
-  // STATE MACHINE: ATTRACT / COIN INSERT / TAKEOVER / COUNTDOWN
+  // STATE MACHINE: ATTRACT / COIN / TAKEOVER / COUNTDOWN / TURBO RGB
   // =========================================================
   function resetCurrentGame() {
     tClearing = null;
+    newRecordCelebrated = false;
+    newRecordMs = 0;
+    runBaselineHi = hiScores[currentGame];
     setScore(0);
     if (currentGame === 'tetris') {
       tGrid = createEmptyGrid(null);
@@ -480,6 +514,7 @@ export function createArcadeSimulator({
     simState = 'countdown';
     countdownValue = 9;
     countdownAccum = 0;
+    newRecordMs = 0;
     if (audio) audio.playGameOver();
     notifyHud();
   }
@@ -494,7 +529,7 @@ export function createArcadeSimulator({
     banner = {
       lines: [['1', 'C'], ['G', 'O']],
       color: '#FFD23F',
-      ttlMs: reducedMotion ? 120 : 620,
+      ttlMs: reducedMotion ? 120 : 600,
       nextState: 'playing'
     };
     notifyHud();
@@ -520,6 +555,7 @@ export function createArcadeSimulator({
     simState = 'attract';
     banner = null;
     p1FlashMs = 0;
+    newRecordMs = 0;
     resetCurrentGame();
     notifyHud();
     drawMatrix();
@@ -533,6 +569,27 @@ export function createArcadeSimulator({
     resetCurrentGame();
     notifyHud();
     drawMatrix();
+  }
+
+  function toggleTurboRgb() {
+    turboRgb = !turboRgb;
+    if (audio) {
+      if (turboRgb) audio.playSecretUnlock();
+      else audio.playSwitch();
+    }
+    if (turboRgb) {
+      const resumeState = simState === 'playing' ? 'playing' : 'attract';
+      banner = {
+        lines: [['R', 'G'], ['B', '!']],
+        color: '#00F0FF',
+        ttlMs: reducedMotion ? 120 : 620,
+        nextState: resumeState
+      };
+      simState = 'banner';
+    }
+    notifyHud();
+    drawMatrix();
+    return turboRgb;
   }
 
   function triggerControl(action) {
@@ -631,7 +688,6 @@ export function createArcadeSimulator({
     ctx.fillStyle = '#07030D';
     ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-    // 4 stacked 8x8 physical module plates & recessed seams
     for (let m = 0; m < 4; m++) {
       const yTop = PAD_Y + m * (8 * CELL + SEAM_GAP);
       ctx.fillStyle = '#0E0618';
@@ -666,7 +722,6 @@ export function createArcadeSimulator({
     } else if (simState === 'countdown') {
       const digit = String(Math.max(0, countdownValue));
       const pulseColor = countdownValue % 2 === 0 ? '#FFD23F' : '#FF2E93';
-      // Frame bars + centered digit
       for (let c = 1; c <= 6; c++) {
         frame[10][c] = { color: '#FF2E93', alpha: 0.65 };
         frame[20][c] = { color: '#FF2E93', alpha: 0.65 };
@@ -690,7 +745,6 @@ export function createArcadeSimulator({
           }
         });
       } else if (tPiece) {
-        // Compute ghost landing Y
         let ghostY = tPiece.y;
         while (fitsTetris(tPiece.shape, tPiece.x, ghostY + 1)) ghostY++;
         if (ghostY > tPiece.y) {
@@ -702,7 +756,6 @@ export function createArcadeSimulator({
             }
           });
         }
-        // Active piece
         tPiece.shape.forEach(([sx, sy]) => {
           const y = sy + tPiece.y;
           const x = sx + tPiece.x;
@@ -712,7 +765,6 @@ export function createArcadeSimulator({
         });
       }
     } else {
-      // Space Invaders
       invList.forEach((inv) => {
         if (inv.y >= 0 && inv.y < ROWS) {
           const baseColor = INVADER_ROW_COLORS[inv.row % INVADER_ROW_COLORS.length];
@@ -738,13 +790,11 @@ export function createArcadeSimulator({
         });
       });
 
-      // Player defender ship
       frame[ROWS - 2][shipX] = { color: '#FFF8D6', alpha: 1 };
       frame[ROWS - 1][shipX - 1] = { color: '#5CFF7A', alpha: 1 };
       frame[ROWS - 1][shipX] = { color: '#5CFF7A', alpha: 1 };
       frame[ROWS - 1][shipX + 1] = { color: '#5CFF7A', alpha: 1 };
 
-      // Player laser + short cyan trail
       if (playerShot && playerShot.y >= 0 && playerShot.y < ROWS) {
         frame[playerShot.y][playerShot.x] = { color: '#FFF8D6', alpha: 1 };
         if (playerShot.y + 1 < ROWS - 2) {
@@ -757,22 +807,32 @@ export function createArcadeSimulator({
       }
     }
 
-    // Brief top-edge P1 takeover indicator without blocking gameplay
     if (p1FlashMs > 0) {
       for (let c = 0; c < COLS; c++) {
         if (!frame[0][c]) frame[0][c] = { color: '#FFD23F', alpha: 0.9 };
       }
     }
 
-    // Draw every LED diode
+    if (newRecordMs > 0) {
+      const shimmerCol = Math.floor(newRecordMs / 160) % 2 === 0 ? '#FFD23F' : '#FF2E93';
+      for (let c = 0; c < COLS; c++) {
+        if (!frame[0][c]) frame[0][c] = { color: shimmerCol, alpha: 0.95 };
+        if (!frame[ROWS - 1][c]) frame[ROWS - 1][c] = { color: shimmerCol, alpha: 0.8 };
+      }
+    }
+
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const cell = frame[r][c];
         const [cx, cy] = getLedCenter(c, r);
 
         if (cell) {
-          trailGrid[r][c] = { color: cell.color, alpha: Math.max(trailGrid[r][c].alpha, cell.alpha * 0.45) };
-          const [rgbR, rgbG, rgbB] = hexToRgb(cell.color);
+          const activeColor = turboRgb && simState !== 'banner'
+            ? RGB_CYCLE[(r + c + rgbPhase) % RGB_CYCLE.length]
+            : cell.color;
+
+          trailGrid[r][c] = { color: activeColor, alpha: Math.max(trailGrid[r][c].alpha, cell.alpha * 0.45) };
+          const [rgbR, rgbG, rgbB] = hexToRgb(activeColor);
           const alpha = cell.alpha;
 
           if (alpha >= 0.45) {
@@ -805,7 +865,6 @@ export function createArcadeSimulator({
             ctx.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${trailGrid[r][c].alpha.toFixed(2)})`;
             ctx.fill();
           } else {
-            // Dark smoky off-LED
             ctx.beginPath();
             ctx.arc(cx, cy, CELL * 0.21, 0, Math.PI * 2);
             ctx.fillStyle = '#1D1029';
@@ -816,11 +875,9 @@ export function createArcadeSimulator({
     }
   }
 
-  // =========================================================
-  // LOOP & KEYBOARD TAKEOVER
-  // =========================================================
   let lastTime = performance.now();
   let logicAccum = 0;
+  let rgbAccum = 0;
   let rafId = null;
   let heroVisible = true;
   const bootStart = performance.now();
@@ -830,9 +887,20 @@ export function createArcadeSimulator({
     const dt = Math.min(80, now - lastTime);
     lastTime = now;
 
-    if (p1FlashMs > 0) {
-      p1FlashMs = Math.max(0, p1FlashMs - dt);
+    if (p1FlashMs > 0) p1FlashMs = Math.max(0, p1FlashMs - dt);
+    if (newRecordMs > 0) {
+      newRecordMs = Math.max(0, newRecordMs - dt);
+      if (newRecordMs === 0) notifyHud();
     }
+    if (turboRgb) {
+      rgbAccum += dt;
+      if (rgbAccum >= 130) {
+        rgbAccum = 0;
+        rgbPhase = (rgbPhase + 1) % RGB_CYCLE.length;
+      }
+    }
+
+    const speedMul = turboRgb ? 0.72 : 1;
 
     if (booting) {
       bootProgress = Math.min(1, (now - bootStart) / 600);
@@ -865,17 +933,15 @@ export function createArcadeSimulator({
         if (tClearing.accum >= 65) {
           tClearing.accum = 0;
           tClearing.step++;
-          if (tClearing.step > 4) {
-            finishTetrisClear();
-          }
+          if (tClearing.step > 4) finishTetrisClear();
           drawMatrix();
         }
       } else {
         logicAccum += dt;
-        const cadence = simState === 'playing'
+        const baseCadence = simState === 'playing'
           ? Math.max(150, 430 - (tLevel - 1) * 38)
           : (reducedMotion ? 999999 : 145);
-        if (logicAccum >= cadence) {
+        if (logicAccum >= baseCadence * speedMul) {
           logicAccum = 0;
           if (simState === 'playing') stepTetrisGravity();
           else stepTetrisAttractAI();
@@ -884,8 +950,8 @@ export function createArcadeSimulator({
       }
     } else {
       logicAccum += dt;
-      const cadence = simState === 'playing' ? 82 : (reducedMotion ? 999999 : 110);
-      if (logicAccum >= cadence) {
+      const baseCadence = simState === 'playing' ? 82 : (reducedMotion ? 999999 : 110);
+      if (logicAccum >= baseCadence * speedMul) {
         logicAccum = 0;
         stepInvaders();
         drawMatrix();
@@ -923,7 +989,6 @@ export function createArcadeSimulator({
     const action = map[e.code];
     if (!action) return;
 
-    // Instant physical takeover from Attract Mode or Countdown!
     e.preventDefault();
     triggerControl(action);
   }
@@ -939,6 +1004,7 @@ export function createArcadeSimulator({
     insertCoin,
     takeover,
     returnToAttract,
+    toggleTurboRgb,
     triggerControl,
     setHeroVisible: (visible) => {
       heroVisible = Boolean(visible);
@@ -946,7 +1012,14 @@ export function createArcadeSimulator({
         returnToAttract();
       }
     },
-    getState: () => ({ game: currentGame, state: simState, score, hiScore: hiScores[currentGame] }),
+    getState: () => ({
+      game: currentGame,
+      state: simState,
+      score,
+      hiScore: hiScores[currentGame],
+      hiScores: { ...hiScores },
+      turboRgb
+    }),
     destroy: () => {
       destroyed = true;
       if (rafId) window.cancelAnimationFrame(rafId);

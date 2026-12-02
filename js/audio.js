@@ -115,6 +115,20 @@ export class ArcadeAudio {
     });
   }
 
+  playNewRecord() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    notes.forEach((n, idx) => {
+      this._tone(n, 0.1, { type: 'square', gain: 0.12, delay: idx * 0.07 });
+    });
+  }
+
+  playSecretUnlock() {
+    const notes = [587.33, 739.99, 880, 1174.66, 1479.98];
+    notes.forEach((n, idx) => {
+      this._tone(n, 0.09, { type: 'triangle', gain: 0.13, delay: idx * 0.055 });
+    });
+  }
+
   playCountdownTick() {
     this._tone(587.33, 0.06, { type: 'triangle', gain: 0.08 });
   }

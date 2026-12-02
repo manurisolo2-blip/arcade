@@ -50,6 +50,29 @@ body {
   opacity: 0.34;
 }
 
+.cursor-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+.cursor-layer--grid {
+  z-index: 1;
+}
+
+.cursor-layer--fx {
+  z-index: 9999;
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursor-layer {
+    display: none !important;
+  }
+}
+
 h1,
 h2,
 h3 {

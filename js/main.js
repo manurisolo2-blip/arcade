@@ -1,14 +1,24 @@
 import { ArcadeAudio } from './audio.js';
 import { createArcadeSimulator } from './arcade-sim.js';
 import { renderGameArt } from './game-art.js';
+import { renderRealPhotos } from './real-photos.js';
+import { initTelemetryDeck } from './telemetry.js';
 import { initScrollFx } from './scroll-fx.js';
+import { initArcadeCursor } from './arcade-cursor.js';
 
 function padScore(value) {
   return String(Math.max(0, Math.min(99999, Math.floor(value)))).padStart(4, '0');
 }
 
+const KONAMI_SEQ = [
+  'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
+  'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight',
+  'KeyB', 'KeyA'
+];
+
 document.addEventListener('DOMContentLoaded', () => {
   const audio = new ArcadeAudio();
+  const telemetry = initTelemetryDeck();
 
   const canvas = document.getElementById('arcade-canvas');
   const cabinetHud = document.getElementById('cabinet-hud');
@@ -16,6 +26,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const hudHiScore = document.getElementById('hud-hiscore');
   const hudGameName = document.getElementById('hud-game-name');
   const hudModeStatus = document.getElementById('hud-mode-status');
+
+  const recTetrisEl = document.getElementById('rec-tetris');
+  const recInvadersEl = document.getElementById('rec-invaders');
+  const schoolBadge = document.getElementById('school-badge');
+  const turboBadge = document.getElementById('turbo-badge');
 
   const btnTetris = document.getElementById('btn-game-tetris');
   const btnInvaders = document.getElementById('btn-game-invaders');
@@ -35,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const simulator = createArcadeSimulator({
     canvas,
     audio,
-    onHudUpdate: ({ game, state, score, hiScore, countdown }) => {
+    onHudUpdate: ({ game, state, score, hiScore, hiScores, countdown, isNewRecord, turboRgb }) => {
       const isTetris = game === 'tetris';
 
       if (cabinetHud) cabinetHud.dataset.game = game;
@@ -44,8 +59,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (hudHiScore) hudHiScore.textContent = padScore(hiScore);
       if (hudGameName) hudGameName.textContent = isTetris ? 'TETRIS' : 'INVADERS';
 
+      if (recTetrisEl && hiScores) recTetrisEl.textContent = padScore(hiScores.tetris);
+      if (recInvadersEl && hiScores) recInvadersEl.textContent = padScore(hiScores.invaders);
+
       if (hudModeStatus) {
-        if (state === 'playing' || state === 'banner') hudModeStatus.textContent = '1P';
+        hudModeStatus.classList.toggle('is-record', Boolean(isNewRecord));
+        if (isNewRecord) hudModeStatus.textContent = 'NEW RECORD!';
+        else if (state === 'playing' || state === 'banner') hudModeStatus.textContent = '1P';
         else if (state === 'countdown') hudModeStatus.textContent = `CONT? ${countdown}`;
         else hudModeStatus.textContent = 'DEMO';
       }
@@ -53,24 +73,36 @@ document.addEventListener('DOMContentLoaded', () => {
       if (btnTetris) btnTetris.setAttribute('aria-pressed', String(isTetris));
       if (btnInvaders) btnInvaders.setAttribute('aria-pressed', String(!isTetris));
 
-      if (deckLabelAction) deckLabelAction.textContent = isTetris ? 'ROTAR' : 'FUEGO';
-      if (deckLabelSecondary) {
-        if (isTetris && (state === 'playing' || state === 'banner')) {
-          deckLabelSecondary.textContent = 'CAER';
-        } else {
-          deckLabelSecondary.textContent = 'JUEGO';
-        }
+      if (deckBtnAction && deckLabelAction) {
+        deckLabelAction.textContent = isTetris ? 'ROTAR' : 'DISPARAR';
+        deckBtnAction.setAttribute('aria-label', isTetris ? 'Rotar pieza' : 'Disparar láser');
+      }
+      if (deckBtnSecondary && deckLabelSecondary) {
+        deckLabelSecondary.textContent = isTetris ? 'BAJAR' : 'JUEGO';
+        deckBtnSecondary.setAttribute('aria-label', isTetris ? 'Bajar pieza rápido' : 'Cambiar a Tetris');
+      }
+
+      if (turboRgb) {
+        document.documentElement.setAttribute('data-turbo-rgb', 'true');
+        if (turboBadge) turboBadge.hidden = false;
+      } else {
+        document.documentElement.removeAttribute('data-turbo-rgb');
+        if (turboBadge) turboBadge.hidden = true;
       }
     },
     onJoystickMove: (dx, dy) => {
-      if (!joystickMount) return;
-      joystickMount.style.setProperty('--jx', String(dx));
-      joystickMount.style.setProperty('--jy', String(dy));
-      if (dx < 0) joystickMount.dataset.dir = 'left';
-      else if (dx > 0) joystickMount.dataset.dir = 'right';
-      else if (dy > 0) joystickMount.dataset.dir = 'down';
-      else if (dy < 0) joystickMount.dataset.dir = 'up';
-      else delete joystickMount.dataset.dir;
+      if (joystickMount) {
+        joystickMount.style.setProperty('--jx', String(dx));
+        joystickMount.style.setProperty('--jy', String(dy));
+        if (dx < 0) joystickMount.dataset.dir = 'left';
+        else if (dx > 0) joystickMount.dataset.dir = 'right';
+        else if (dy > 0) joystickMount.dataset.dir = 'down';
+        else if (dy < 0) joystickMount.dataset.dir = 'up';
+        else delete joystickMount.dataset.dir;
+      }
+      if (dx !== 0 || dy !== 0) {
+        telemetry.setSignal(dx, dy, false);
+      }
     },
     onActionPress: () => {
       if (!deckBtnAction) return;
@@ -80,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Tactile Hardware Switches (Game & Sound)
+  // Tactile Hardware Switches
   if (btnTetris) {
     btnTetris.addEventListener('click', () => {
       audio.playSwitch();
@@ -104,7 +136,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Interactive Pulsing 25¢ Coin Slot
+  // Interactive Pulsing Coin Slot
   if (coinSlotBtn) {
     coinSlotBtn.addEventListener('click', () => {
       coinSlotBtn.classList.remove('is-inserting');
@@ -115,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Integrated Physical Round Cabinet Buttons
+  // Integrated Cabinet Round Push-Buttons
   if (deckBtnAction) {
     deckBtnAction.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -136,12 +168,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (deckBtnSecondary) {
     const handleSecondary = () => {
-      const { game, state } = simulator.getState();
-      if (game === 'tetris' && state === 'playing') {
+      const { game } = simulator.getState();
+      if (game === 'tetris') {
         simulator.triggerControl('drop');
       } else {
         audio.playSwitch();
-        simulator.setGame(game === 'tetris' ? 'invaders' : 'tetris');
+        simulator.setGame('tetris');
       }
     };
     deckBtnSecondary.addEventListener('pointerdown', (e) => {
@@ -230,7 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
     joystickMount.addEventListener('pointercancel', releaseStick);
   }
 
-  // Stage 04 quick-launch buttons scroll to Hero & drop coin on selected game
+  // Stage 04 quick-launch buttons
   document.querySelectorAll('[data-launch-game]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.launchGame;
@@ -240,8 +272,40 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Easter Egg: Konami Code OR 5 taps on school badge within 3s -> Secret TURBO RGB
+  let keyRing = [];
+  window.addEventListener('keydown', (e) => {
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+    keyRing.push(e.code);
+    if (keyRing.length > KONAMI_SEQ.length) keyRing.shift();
+    if (keyRing.length === KONAMI_SEQ.length && KONAMI_SEQ.every((k, idx) => keyRing[idx] === k)) {
+      keyRing = [];
+      simulator.toggleTurboRgb();
+    }
+  });
+
+  if (schoolBadge) {
+    let badgeClicks = 0;
+    let badgeTimer = null;
+    schoolBadge.addEventListener('click', () => {
+      badgeClicks++;
+      if (badgeTimer) window.clearTimeout(badgeTimer);
+      badgeTimer = window.setTimeout(() => { badgeClicks = 0; }, 3000);
+      if (badgeClicks >= 5) {
+        badgeClicks = 0;
+        window.clearTimeout(badgeTimer);
+        simulator.toggleTurboRgb();
+      }
+    });
+  }
+
+  renderRealPhotos();
   renderGameArt();
   initScrollFx({
     onHeroVisibilityChange: (visible) => simulator.setHeroVisible(visible)
+  });
+  initArcadeCursor({
+    getContext: () => simulator.getState()
   });
 });

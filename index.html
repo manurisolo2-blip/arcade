@@ -17,6 +17,7 @@
 </head>
 <body>
   <div class="crt-overlay" aria-hidden="true"></div>
+  <canvas id="cursor-grid-canvas" class="cursor-layer cursor-layer--grid" aria-hidden="true"></canvas>
 
   <!-- Subtle outer-margin pixel sprites (desktop >= 1280px only) -->
   <svg class="parallax-sprite parallax-sprite--left-top" data-parallax-speed="0.06" width="32" height="32" viewBox="0 0 8 8" aria-hidden="true">
@@ -36,17 +37,14 @@
     <rect x="2" y="4" width="3" height="1" fill="#FF2E93"/>
   </svg>
 
-  <!-- Minimalist Stage HUD (STAGE 01 to STAGE 05) -->
+  <!-- Mutually Exclusive Stage HUD (Mobile Bar < 1120px, Rail >= 1120px) -->
   <nav id="stage-hud" class="stage-hud" aria-label="Navegación por etapas">
     <div class="stage-hud__mobile">
       <div class="stage-hud__status">
         <span class="stage-hud__pip-indicator" aria-hidden="true"></span>
         <span id="hud-mobile-label" class="stage-hud__label">ARCADE · 8×32</span>
       </div>
-      <div class="stage-hud__step-controls">
-        <button id="hud-prev" class="btn-arcade btn-arcade--ghost btn-arcade--compact" type="button" aria-label="Etapa anterior">◄</button>
-        <button id="hud-next" class="btn-arcade btn-arcade--ghost btn-arcade--compact" type="button" aria-label="Siguiente etapa">►</button>
-      </div>
+      <button id="hud-mobile-action" class="btn-arcade btn-arcade--ghost btn-arcade--compact" type="button">SIGUIENTE ↓</button>
     </div>
 
     <div class="stage-hud__rail">
@@ -89,7 +87,11 @@
       <div class="page-shell">
         <div class="hero-grid">
           <div class="hero-copy">
-            <p class="school-badge">Instituto Técnico Río Tercero</p>
+            <div class="school-badge-row">
+              <button id="school-badge" class="school-badge" type="button" title="Instituto Técnico Río Tercero">Instituto Técnico Río Tercero</button>
+              <span id="turbo-badge" class="turbo-pill" hidden>TURBO RGB</span>
+            </div>
+
             <h1 class="hero-title">
               <span class="hero-kicker">Máquina</span>
               <span class="hero-title-main">ARCADE</span>
@@ -112,18 +114,21 @@
               </button>
             </div>
 
-            <p class="hero-note">La pantalla de la derecha es una simulación en vivo de la máquina real.</p>
+            <div class="hero-records" aria-live="polite">
+              <span class="hero-records__item">RÉCORDS LOCALES</span>
+              <span class="hero-records__item">TETRIS <strong id="rec-tetris">0000</strong></span>
+              <span class="hero-records__item">INVADERS <strong id="rec-invaders">0000</strong></span>
+            </div>
+
             <p class="hero-direct-tip">Tocá la ficha, mové el joystick o usá las flechas para jugar.</p>
           </div>
 
           <div class="hero-cabinet-col">
             <div class="arcade-cabinet" role="region" aria-label="Gabinete arcade interactivo con pantalla LED de 8 por 32">
-              <!-- Backlit 90s Striped Marquee Hood -->
               <div class="cabinet-marquee-hood" aria-hidden="true">
                 <span class="cabinet-marquee-hood__plate">ARCADE 8×32</span>
               </div>
 
-              <!-- 7-Segment / Pixel LED Marquee Scoreboard -->
               <div id="cabinet-hud" class="cabinet-hud" data-game="tetris">
                 <div class="cabinet-hud__cell">
                   <span class="cabinet-hud__label">SCORE</span>
@@ -139,12 +144,10 @@
                 </div>
               </div>
 
-              <!-- Recessed 8x32 LED Matrix Bezel -->
               <div class="cabinet-screen-bezel">
                 <canvas id="arcade-canvas" width="176" height="704" role="img" aria-label="Pantalla matricial RGB de 4 módulos LED de 8 por 8 píxeles"></canvas>
               </div>
 
-              <!-- Integrated Playable Control Deck -->
               <div id="cabinet-deck" class="cabinet-deck" data-game="tetris">
                 <div class="joystick-wrap">
                   <div id="joystick-mount" class="joystick-mount" role="application" tabindex="0" aria-label="Joystick analógico interactivo: arrastrá o tocá para mover">
@@ -161,20 +164,19 @@
 
                 <div class="deck-actions">
                   <div class="deck-btn-group">
-                    <button id="deck-btn-action" class="deck-btn deck-btn--action" type="button" aria-label="Rotar pieza o disparar"></button>
+                    <button id="deck-btn-action" class="deck-btn deck-btn--action" type="button" aria-label="Rotar pieza"></button>
                     <span id="deck-label-action" class="deck-btn-label">ROTAR</span>
                   </div>
                   <div class="deck-btn-group">
-                    <button id="deck-btn-secondary" class="deck-btn deck-btn--secondary" type="button" aria-label="Bajar rápido o cambiar juego"></button>
+                    <button id="deck-btn-secondary" class="deck-btn deck-btn--secondary" type="button" aria-label="Bajar pieza rápido"></button>
                     <span id="deck-label-secondary" class="deck-btn-label">BAJAR</span>
                   </div>
                 </div>
               </div>
 
-              <!-- Interactive Pulsing 25¢ Coin Slot -->
               <button id="coin-slot-btn" class="coin-slot-btn" type="button" aria-label="Insertar ficha de 25 centavos para empezar a jugar">
                 <span class="coin-slot-btn__slit" aria-hidden="true"></span>
-                <span>INSERT 25¢</span>
+                <span>INSERT COIN</span>
                 <span class="coin-token" aria-hidden="true">25¢</span>
               </button>
             </div>
@@ -183,7 +185,7 @@
       </div>
     </header>
 
-    <!-- STAGE 01: ¿En qué consiste el proyecto? -->
+    <!-- STAGE 01: ¿En qué consiste el proyecto? + La máquina real -->
     <section id="stage-01" class="stage-band stage-band--alt" data-stage="01" data-stage-label="STAGE 01 · PROYECTO" data-rail-label="STAGE 01" data-accent="#FF2E93" aria-labelledby="title-stage-01">
       <div class="page-shell">
         <div class="stage-header">
@@ -206,6 +208,15 @@
               <span class="hw-chip" style="--chip-color: #5CFF7A;">CARTÓN PINTADO</span>
             </div>
           </div>
+        </div>
+
+        <!-- Visor "La máquina real" -->
+        <div class="real-machine">
+          <div class="real-machine__head">
+            <h3 class="real-machine__title">La máquina real</h3>
+            <p class="real-machine__sub">Registro físico del gabinete, el cableado interno y una partida con el joystick.</p>
+          </div>
+          <div id="real-monitors" class="real-monitors"></div>
         </div>
       </div>
     </section>
@@ -246,14 +257,13 @@
             </article>
           </div>
 
-          <aside class="schematic-column" aria-label="Diagrama vectorial de la máquina">
+          <aside class="schematic-column" aria-label="Diagrama vectorial interactivo de la máquina">
             <div class="schematic-sticky">
               <div class="schematic-sticky__header">
-                <span class="schematic-sticky__title">ESQUEMA HARDWARE</span>
-                <span id="schematic-active-name" class="stage-tag" style="--stage-tag-color: #00F0FF;">ESP32</span>
+                <span class="schematic-sticky__title">DIAGRAMA INTERACTIVO</span>
               </div>
 
-              <svg id="hardware-schematic" class="schematic-svg" viewBox="0 0 320 400" data-active-module="esp32" role="img" aria-label="Diagrama esquemático de la máquina arcade mostrando la pantalla LED de 4 módulos, el chip ESP32 y el joystick analógico">
+              <svg id="hardware-schematic" class="schematic-svg" viewBox="0 0 320 400" data-active-module="esp32" role="img" aria-label="Diagrama interactivo de la máquina arcade mostrando las cuatro matrices LED, el microcontrolador y el módulo de ejes X/Y">
                 <rect x="16" y="14" width="288" height="372" fill="#150D20" stroke="#5C2B82" stroke-width="2"/>
                 <rect x="24" y="22" width="272" height="356" fill="#07030D" stroke="#2B0E47" stroke-width="1.5"/>
 
@@ -280,8 +290,8 @@
                   <circle cx="90" cy="236" r="3" fill="#FFD23F"/>
                   <circle cx="104" cy="236" r="3" fill="#FFD23F"/>
                   <rect x="148" y="88" width="112" height="38" fill="#230B3B" stroke="#FFD23F" stroke-width="1.5"/>
-                  <text x="204" y="106" text-anchor="middle" fill="#FFD23F" font-family="Silkscreen, sans-serif" font-size="10">8×32 LED</text>
-                  <text x="204" y="119" text-anchor="middle" fill="#D4B4E8" font-family="Silkscreen, sans-serif" font-size="8">4× MAX7219</text>
+                  <text x="204" y="106" text-anchor="middle" fill="#FFD23F" font-family="Silkscreen, sans-serif" font-size="10">4× 8×8</text>
+                  <text x="204" y="119" text-anchor="middle" fill="#D4B4E8" font-family="Silkscreen, sans-serif" font-size="8">MAX7219</text>
                 </g>
 
                 <g class="schematic-module schematic-module--esp32" data-target-module="esp32">
@@ -292,7 +302,7 @@
                   <line x1="86" y1="274" x2="86" y2="266" stroke="#00F0FF" stroke-width="2"/>
                   <line x1="100" y1="274" x2="100" y2="266" stroke="#00F0FF" stroke-width="2"/>
                   <line x1="114" y1="274" x2="114" y2="266" stroke="#00F0FF" stroke-width="2"/>
-                  <text x="103" y="335" text-anchor="middle" fill="#00F0FF" font-family="Silkscreen, sans-serif" font-size="11">ESP32</text>
+                  <text x="103" y="335" text-anchor="middle" fill="#00F0FF" font-family="Silkscreen, sans-serif" font-size="10">uPy MCU</text>
                 </g>
 
                 <g class="schematic-module schematic-module--joystick" data-target-module="joystick">
@@ -300,7 +310,7 @@
                   <circle cx="238" cy="298" r="20" fill="#07030D" stroke="#5CFF7A" stroke-width="2"/>
                   <line x1="238" y1="298" x2="246" y2="282" stroke="#D4B4E8" stroke-width="3"/>
                   <circle cx="248" cy="280" r="8" fill="#FF2E93" stroke="#0B0214" stroke-width="2"/>
-                  <text x="238" y="336" text-anchor="middle" fill="#5CFF7A" font-family="Silkscreen, sans-serif" font-size="9">JOY X/Y</text>
+                  <text x="238" y="336" text-anchor="middle" fill="#5CFF7A" font-family="Silkscreen, sans-serif" font-size="9">ADC X/Y</text>
                 </g>
               </svg>
 
@@ -315,7 +325,7 @@
       </div>
     </section>
 
-    <!-- STAGE 03: Cómo funciona (PCB Signal Flow) -->
+    <!-- STAGE 03: Cómo funciona (PCB Flow + Live Telemetry Bar) -->
     <section id="stage-03" class="stage-band stage-band--alt" data-stage="03" data-stage-label="STAGE 03 · FUNCIONAMIENTO" data-rail-label="STAGE 03" data-accent="#FF7A2F" aria-labelledby="title-stage-03">
       <div class="page-shell">
         <div class="stage-header">
@@ -353,10 +363,45 @@
             </li>
           </ol>
         </div>
+
+        <!-- Live Hardware Data-Flow Telemetry Bar -->
+        <div id="telemetry-deck" class="telemetry-deck" role="region" aria-label="Flujo de datos en vivo entre joystick, MicroPython y matriz LED">
+          <div class="telemetry-deck__head">
+            <span class="telemetry-deck__title">SEÑAL EN VIVO · BUS HARDWARE</span>
+            <span class="telemetry-deck__hint">Probá las flechas para ver cómo viaja el dato en tiempo real.</span>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="telemetry-bus">
+              <div class="telemetry-node telemetry-node--adc">
+                <span class="telemetry-node__label">JOYSTICK ADC</span>
+                <span id="tel-adc" class="telemetry-node__val">X: 2048 · Y: 2048</span>
+              </div>
+              <div class="telemetry-node telemetry-node--py">
+                <span class="telemetry-node__label">MICROPYTHON</span>
+                <span id="tel-py" class="telemetry-node__val">dx = 0 · dy = 0</span>
+              </div>
+              <div class="telemetry-node telemetry-node--spi">
+                <span class="telemetry-node__label">MAX7219 SPI</span>
+                <span id="tel-spi" class="telemetry-node__val">0x18 0x3C 0x18</span>
+              </div>
+            </div>
+
+            <div class="telemetry-preview">
+              <canvas id="telemetry-matrix" width="88" height="88" role="img" aria-label="Mini matriz LED de 8 por 8 mostrando la posición actual en vivo"></canvas>
+              <div class="telemetry-pad" role="group" aria-label="Probar señal del joystick">
+                <button class="btn-arcade btn-arcade--ghost btn-arcade--compact" type="button" data-tel-dir="left" aria-label="Mover señal a la izquierda">◄</button>
+                <button class="btn-arcade btn-arcade--ghost btn-arcade--compact" type="button" data-tel-dir="up" aria-label="Mover señal arriba">▲</button>
+                <button class="btn-arcade btn-arcade--ghost btn-arcade--compact" type="button" data-tel-dir="down" aria-label="Mover señal abajo">▼</button>
+                <button class="btn-arcade btn-arcade--ghost btn-arcade--compact" type="button" data-tel-dir="right" aria-label="Mover señal a la derecha">►</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- STAGE 04: Los juegos (Vibrant Animated Mini-CRT Showcases) -->
+    <!-- STAGE 04: Los juegos (Clean Dual Mini-CRT Showcases) -->
     <section id="stage-04" class="stage-band" data-stage="04" data-stage-label="STAGE 04 · JUEGOS" data-rail-label="STAGE 04" data-accent="#5CFF7A" aria-labelledby="title-stage-04">
       <div class="page-shell">
         <div class="stage-header">
@@ -368,18 +413,13 @@
           <!-- El gran Tetris -->
           <article class="game-band game-band--tetris" style="--game-accent: #00F0FF; --game-secondary: #FF2E93; --game-glow: rgba(0, 240, 255, 0.25);">
             <figure class="game-crt game-crt--tall">
-              <div class="game-crt__bar" aria-hidden="true">
-                <span>CRT-A · TETRIS</span>
-                <span>8×32</span>
-              </div>
               <div class="game-crt__screen">
-                <canvas id="art-tetris" width="160" height="256" role="img" aria-label="Ilustración pixel art animada de una partida vertical de Tetris"></canvas>
+                <canvas id="art-tetris" width="160" height="256" role="img" aria-label="Partida vertical animada de Tetris en matriz LED"></canvas>
               </div>
-              <figcaption class="sr-only">Ilustración de una partida de Tetris</figcaption>
             </figure>
 
             <div class="game-copy">
-              <span class="game-copy__tag">GAME A · 8×32 VERTICAL</span>
+              <span class="game-copy__tag">8×32 VERTICAL</span>
               <h3>El gran Tetris</h3>
               <p>El clásico de encajar piezas que caen y completar filas para eliminarlas.</p>
               <p>En la máquina las piezas bajan por una pantalla angosta y alta, y se las mueve con el joystick. Cuanto mejor se acomodan, más lejos se llega.</p>
@@ -390,7 +430,7 @@
           <!-- Space Invaders -->
           <article class="game-band game-band--invaders" style="--game-accent: #5CFF7A; --game-secondary: #9B30FF; --game-glow: rgba(92, 255, 122, 0.24);">
             <div class="game-copy">
-              <span class="game-copy__tag">GAME B · DEFENSA ESPACIAL</span>
+              <span class="game-copy__tag">DEFENSA ESPACIAL</span>
               <h3>Space Invaders</h3>
               <p>Una nave en la parte baja de la pantalla, filas de invasores que avanzan y bajan, y reflejos rápidos.</p>
               <p>Con el joystick se mueve la nave para eliminar a todos los invasores antes de que lleguen abajo.</p>
@@ -398,21 +438,16 @@
             </div>
 
             <figure class="game-crt game-crt--wide">
-              <div class="game-crt__bar" aria-hidden="true">
-                <span>CRT-B · INVADERS</span>
-                <span>WAVE 01</span>
-              </div>
               <div class="game-crt__screen">
-                <canvas id="art-invaders" width="320" height="208" role="img" aria-label="Ilustración pixel art animada de Space Invaders con invasores multicolores y nave disparando"></canvas>
+                <canvas id="art-invaders" width="320" height="208" role="img" aria-label="Partida animada de Space Invaders con invasores multicolores y nave disparando"></canvas>
               </div>
-              <figcaption class="sr-only">Ilustración de una partida de Space Invaders</figcaption>
             </figure>
           </article>
         </div>
       </div>
     </section>
 
-    <!-- STAGE 05: Creadores (Celebratory 4-Player Arcade Closing) -->
+    <!-- STAGE 05: Creadores -->
     <section id="stage-05" class="stage-band stage-band--alt" data-stage="05" data-stage-label="STAGE 05 · CREADORES" data-rail-label="STAGE 05" data-accent="#FFD23F" aria-labelledby="title-stage-05">
       <div class="page-shell">
         <div class="stage-header">
@@ -423,7 +458,7 @@
         <ul class="crew-grid">
           <li class="crew-slot crew-slot--p1">
             <div class="crew-slot__top">
-              <span class="crew-slot__player">PLAYER 1</span>
+              <span class="crew-slot__player">PLAYER 01</span>
               <svg class="crew-slot__badge" viewBox="0 0 8 8" aria-hidden="true">
                 <rect x="2" y="1" width="4" height="2" fill="#00F0FF"/>
                 <rect x="0" y="3" width="8" height="2" fill="#00F0FF"/>
@@ -431,24 +466,22 @@
               </svg>
             </div>
             <span class="crew-slot__name">Victoria Baudino</span>
-            <span class="crew-slot__status">ITRT · CREDITS OK</span>
           </li>
 
           <li class="crew-slot crew-slot--p2">
             <div class="crew-slot__top">
-              <span class="crew-slot__player">PLAYER 2</span>
+              <span class="crew-slot__player">PLAYER 02</span>
               <svg class="crew-slot__badge" viewBox="0 0 8 8" aria-hidden="true">
                 <rect x="1" y="1" width="6" height="2" fill="#FF2E93"/>
                 <rect x="3" y="3" width="2" height="4" fill="#FF2E93"/>
               </svg>
             </div>
             <span class="crew-slot__name">Juliana Cloquell</span>
-            <span class="crew-slot__status">ITRT · CREDITS OK</span>
           </li>
 
           <li class="crew-slot crew-slot--p3">
             <div class="crew-slot__top">
-              <span class="crew-slot__player">PLAYER 3</span>
+              <span class="crew-slot__player">PLAYER 03</span>
               <svg class="crew-slot__badge" viewBox="0 0 8 8" aria-hidden="true">
                 <rect x="3" y="1" width="2" height="2" fill="#5CFF7A"/>
                 <rect x="1" y="3" width="6" height="2" fill="#5CFF7A"/>
@@ -457,19 +490,17 @@
               </svg>
             </div>
             <span class="crew-slot__name">Alejo Cismondi</span>
-            <span class="crew-slot__status">ITRT · CREDITS OK</span>
           </li>
 
           <li class="crew-slot crew-slot--p4">
             <div class="crew-slot__top">
-              <span class="crew-slot__player">PLAYER 4</span>
+              <span class="crew-slot__player">PLAYER 04</span>
               <svg class="crew-slot__badge" viewBox="0 0 8 8" aria-hidden="true">
                 <rect x="2" y="1" width="4" height="6" fill="#FFD23F"/>
                 <rect x="3" y="2" width="2" height="4" fill="#1C082E"/>
               </svg>
             </div>
             <span class="crew-slot__name">Ignacio Fenoglio</span>
-            <span class="crew-slot__status">ITRT · CREDITS OK</span>
           </li>
         </ul>
       </div>
@@ -483,6 +514,7 @@
     </div>
   </footer>
 
+  <canvas id="cursor-fx-canvas" class="cursor-layer cursor-layer--fx" aria-hidden="true"></canvas>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>
